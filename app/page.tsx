@@ -81,7 +81,7 @@ export default function TopPage() {
       {/* 💡 タブなしで直接イベント作成画面を表示！ */}
       <CreateEventTab logic={logic} />
 
-      <footer className="mt-8 mb-2 text-center text-xs text-gray-400 dark:text-gray-500 flex items-center justify-center gap-4">
+      <footer className="mt-8 mb-2 text-center text-xs text-gray-400 dark:text-gray-500 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
         <Link
           href="/terms"
           onClick={() => saveLegalReturnPath()}
@@ -96,6 +96,14 @@ export default function TopPage() {
           className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
         >
           プライバシーポリシー
+        </Link>
+        <span>·</span>
+        <Link
+          href="/contact"
+          onClick={() => saveLegalReturnPath()}
+          className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+        >
+          お問い合わせ
         </Link>
       </footer>
 

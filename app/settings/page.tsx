@@ -16,6 +16,8 @@ import {
   Clock,
   SlidersHorizontal,
   X,
+  Mail,
+  ChevronRight,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
@@ -804,10 +806,10 @@ export default function SettingsPage() {
       {/* カード2：Googleアカウント・カレンダー連携 */}
       <section className="bg-white dark:bg-gray-900 rounded-xl shadow-md border-t-4 border-t-emerald-500 px-5 pb-6 pt-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b dark:border-gray-800 pb-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <RefreshCw className="text-emerald-600 dark:text-emerald-400 shrink-0" size={19} />
-            <h2 className="text-base sm:text-lg font-extrabold text-gray-800 dark:text-gray-100">
-              Googleカレンダー連携・データ引き継ぎ
+            <h2 className="text-base sm:text-lg font-extrabold text-gray-800 dark:text-gray-100 whitespace-nowrap">
+              Googleカレンダー連携・引き継ぎ
             </h2>
           </div>
           {user && (
@@ -871,8 +873,30 @@ export default function SettingsPage() {
         )}
       </section>
 
+      {/* カード3：お問い合わせ */}
+      <Link
+        href="/contact"
+        onClick={() => saveLegalReturnPath()}
+        className="bg-white dark:bg-gray-900 rounded-xl shadow-md px-5 py-4 border border-gray-100 dark:border-gray-800 hover:border-blue-300 dark:hover:border-blue-700 transition-colors flex items-center justify-between gap-3 group"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <Mail size={18} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold text-gray-800 dark:text-gray-100">
+              お問い合わせ・不具合報告
+            </p>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400 whitespace-nowrap">
+              ご要望・データ削除依頼はこちらから
+            </p>
+          </div>
+        </div>
+        <ChevronRight size={18} className="text-gray-400 group-hover:text-blue-500 transition-colors shrink-0" />
+      </Link>
+
       {/* フッター */}
-      <footer className="pt-2 text-center text-xs text-gray-400 dark:text-gray-500 flex items-center justify-center gap-4">
+      <footer className="pt-2 text-center text-xs text-gray-400 dark:text-gray-500 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
         <Link
           href="/terms"
           onClick={() => saveLegalReturnPath()}
@@ -887,6 +911,14 @@ export default function SettingsPage() {
           className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
         >
           プライバシーポリシー
+        </Link>
+        <span>·</span>
+        <Link
+          href="/contact"
+          onClick={() => saveLegalReturnPath()}
+          className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+        >
+          お問い合わせ
         </Link>
       </footer>
     </div>

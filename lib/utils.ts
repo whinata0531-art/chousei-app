@@ -151,7 +151,12 @@ export const copyTextToClipboard = async (text: string): Promise<boolean> => {
 const LEGAL_RETURN_PATH_KEY = 'legalReturnPath';
 
 const isLegalPath = (path: string) =>
-  path === '/privacy' || path.startsWith('/privacy?') || path === '/terms' || path.startsWith('/terms?');
+  path === '/privacy' ||
+  path.startsWith('/privacy?') ||
+  path === '/terms' ||
+  path.startsWith('/terms?') ||
+  path === '/contact' ||
+  path.startsWith('/contact?');
 
 export const saveLegalReturnPath = (path?: string) => {
   if (typeof window === 'undefined') return;

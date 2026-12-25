@@ -115,21 +115,31 @@ export default function PrivacyPolicyPage() {
           </p>
         </section>
 
-        <section className="space-y-2 text-sm text-gray-700 dark:text-gray-300 leading-relaxed border-t dark:border-gray-800 pt-5">
+        <section className="space-y-2.5 text-sm text-gray-700 dark:text-gray-300 leading-relaxed border-t dark:border-gray-800 pt-5">
           <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
             4. お問い合わせ・ポリシーの変更
           </h2>
           <p className="text-gray-600 dark:text-gray-400">
-            本サービスのデータの取り扱いに関するお問い合わせ・削除のご要望は、開発者連絡先（
-            <a
-              href="mailto:w.hinata0531@gmail.com"
-              className="text-blue-600 dark:text-blue-400 underline hover:opacity-80"
+            本サービスのデータの取り扱いに関するお問い合わせ・削除のご要望は、
+            <Link
+              href="/contact"
+              replace
+              className="text-blue-600 dark:text-blue-400 font-bold underline hover:opacity-80 mx-0.5 whitespace-nowrap"
             >
-              w.hinata0531@gmail.com
-            </a>
-            ）までご連絡ください。本ポリシーは必要に応じて改定することがあります。
+              お問い合わせフォーム
+            </Link>
+            よりご連絡ください。本ポリシーは必要に応じて改定することがあります。
           </p>
-          <p className="text-xs text-gray-400 dark:text-gray-500 pt-2">最終更新日：2026年11月26日</p>
+          <div className="pt-1">
+            <Link
+              href="/contact"
+              replace
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800/60 px-3.5 py-2 rounded-lg transition-colors"
+            >
+              お問い合わせフォームを開く →
+            </Link>
+          </div>
+          <p className="text-xs text-gray-400 dark:text-gray-500 pt-1">最終更新日：2026年12月26日</p>
         </section>
       </div>
     </div>
