@@ -314,7 +314,7 @@ export function useEventLogic(eventId: string) {
     setEvent({ ...event, title: editTitleStr, description: editDescStr });
     setIsEditingTitle(false);
     setSubmitting(false);
-    showToast('イベント情報を更新しました✨', 'success');
+    showToast('イベント情報を更新しました', 'success');
   };
 
   const fetchStats = async (currentSlots: Slot[]) => {
@@ -500,7 +500,7 @@ export function useEventLogic(eventId: string) {
     });
 
     if (appliedCount === 0) showToast('候補日程に合致するシフト設定がありませんでした', 'info');
-    else { setAnswers(newAnswers); showToast(`設定したシフトを ${appliedCount} 件の日程に反映しました✨`, 'success'); }
+    else { setAnswers(newAnswers); showToast(`設定したシフトを ${appliedCount} 件の日程に反映しました`, 'success'); }
   };
 
   const applySmartCopy = () => {
@@ -546,7 +546,7 @@ export function useEventLogic(eventId: string) {
     });
 
     setAnswers(newAnswers);
-    showToast(`過去の予定から ${appliedCount} 件の回答を反映しました✨`, 'success');
+    showToast(`過去の予定から ${appliedCount} 件の回答を反映しました`, 'success');
   };
 
   const applyGoogleCalendar = async () => {
@@ -571,7 +571,7 @@ export function useEventLogic(eventId: string) {
 
       if (gEvents.length === 0) {
         setSubmitting(false);
-        return showToast('カレンダーの予定と被っている時間はありませんでした✨', 'info');
+        return showToast('カレンダーの予定と被っている時間はありませんでした', 'info');
       }
 
       let appliedCount = 0;
@@ -591,9 +591,9 @@ export function useEventLogic(eventId: string) {
 
       if (appliedCount > 0) {
         setAnswers(newAnswers);
-        showToast(`予定が被っている ${appliedCount} 枠を自動で「❌」にしました📅`, 'success');
+        showToast(`予定が被っている ${appliedCount} 枠を自動で「×」にしました`, 'success');
       } else {
-        showToast('候補日程とGoogleカレンダーの予定は被っていませんでした✨', 'info');
+        showToast('候補日程とGoogleカレンダーの予定は被っていませんでした', 'info');
       }
     } catch (error) { showToast('カレンダーの同期中にエラーが発生しました', 'error'); }
     setSubmitting(false);
@@ -640,7 +640,7 @@ export function useEventLogic(eventId: string) {
       .select('id').single();
 
     if (error || !resData) {
-      showToast('保存に失敗しました💦', 'error');
+      showToast('保存に失敗しました', 'error');
       setSubmitting(false);
       return;
     }
@@ -699,7 +699,7 @@ export function useEventLogic(eventId: string) {
     const scrollContainer = document.getElementById('app-scroll-container');
     if (scrollContainer) scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
     else window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast('回答を保存しました！🎉', 'success');
+    showToast('回答を保存しました', 'success');
   };
 
   const handleDeleteEvent = async () => {

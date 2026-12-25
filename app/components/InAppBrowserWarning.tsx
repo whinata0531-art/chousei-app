@@ -36,7 +36,7 @@ export default function InAppBrowserWarning() {
       window.location.href = currentUrl + separator + 'openExternalBrowser=1';
     } else {
       // インスタ等はどうしても無理なのでアラートでお願いする
-      alert('Instagramなどでは自動で開けないため、画面のメニュー（︙など）から「ブラウザで開く」を選んでね！🙏');
+      alert('Instagramなどでは自動で開けないため、画面のメニュー（︙など）から「ブラウザで開く」を選んでください。');
     }
   };
 
@@ -48,10 +48,10 @@ export default function InAppBrowserWarning() {
         <Info size={20} className="shrink-0 mt-0.5 text-blue-500" />
         <div className="text-xs sm:text-sm">
           <p className="font-bold mb-1 text-slate-800 dark:text-slate-200">
-            💡 SafariやChromeで開くのがおすすめ！
+            SafariやChromeで開くのがおすすめです
           </p>
           <p className="font-medium text-slate-600 dark:text-slate-400 leading-relaxed mb-2">
-            今のまま（アプリ内ブラウザ）だと、後で開き直した時に<strong className="text-red-500 dark:text-red-400 font-bold">入力データが消えてしまう</strong>ことがあります💦
+            今のまま（アプリ内ブラウザ）だと、後で開き直した時に<strong className="text-red-500 dark:text-red-400 font-bold">入力データが消えてしまう</strong>ことがあります。
           </p>
           
           {/* 💡 本物のボタンに進化したよ！ */}

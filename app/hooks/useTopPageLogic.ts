@@ -310,7 +310,7 @@ export function useTopPageLogic() {
       currentDate = addDays(currentDate, 1);
     }
 
-    if (newBlocks.length === dayBlocks.length) return alert('条件に合う日がなかったよ😢');
+    if (newBlocks.length === dayBlocks.length) return alert('条件に合う日がありませんでした');
     newBlocks.sort((a, b) => a.date.localeCompare(b.date));
     setDayBlocks(newBlocks.filter(b => b.date !== format(new Date(), 'yyyy-MM-dd') || b.times.some(t => t.start && t.end) || b.isAllDay));
     setIsBulkOpen(false);

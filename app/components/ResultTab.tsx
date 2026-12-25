@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
-import { ChevronDown, ChevronRight, Share2, Copy, Check, X, CheckSquare, Square, Send } from 'lucide-react';
+import { ChevronDown, ChevronRight, Share2, Copy, Check, X, CheckSquare, Square, Send, BarChart3, Users, Star } from 'lucide-react';
 import { getFixedDate, formatSlotTime } from '@/lib/utils';
 import { useEventLogic } from '../hooks/useEventLogic';
 import { AggregatedSlot } from '../types';
@@ -175,7 +175,10 @@ export default function ResultTab({ logic }: Props) {
           <div className="sticky top-16 z-20 -mx-2 px-2 bg-white dark:bg-[#0a0a0a] will-change-transform">
             <div className="bg-white dark:bg-gray-900 border-t-4 border-t-green-500 dark:border-t-green-500 px-6 py-4 border-b border-b-gray-200 dark:border-b-gray-700 shadow-sm rounded-t-xl">
               <button onClick={() => logic.setIsSummaryOpen(!logic.isSummaryOpen)} className="w-full flex items-center justify-between focus:outline-none">
-                <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">📊 日程ごとの集計</h2>
+                <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+                  <BarChart3 size={20} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>日程ごとの集計</span>
+                </h2>
                 <div className="p-1 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 transition-colors">
                   {logic.isSummaryOpen ? <ChevronDown size={20} className="text-gray-600 dark:text-gray-300" /> : <ChevronRight size={20} className="text-gray-600 dark:text-gray-300" />}
                 </div>
@@ -190,9 +193,9 @@ export default function ResultTab({ logic }: Props) {
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold text-gray-700 dark:text-gray-300">並び替え:</span>
                     <select value={logic.sortType} onChange={e => logic.setSortType(e.target.value)} className="p-2 border dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded text-sm bg-white outline-none">
-                      <option value="time">⏰ 日時が早い順</option>
-                      <option value="maru">⭕️ 参加者が多い順</option>
-                      <option value="batsu">❌ 不参加が少ない順</option>
+                      <option value="time">日時が早い順</option>
+                      <option value="maru">参加者が多い順</option>
+                      <option value="batsu">不参加が少ない順</option>
                     </select>
                   </div>
                   <div className="flex items-center gap-2 sm:border-l dark:border-gray-600 sm:pl-4">
@@ -237,7 +240,10 @@ export default function ResultTab({ logic }: Props) {
                             : 'bg-white dark:bg-gray-800 text-green-700 dark:text-green-400 border-green-300 dark:border-green-700 hover:bg-green-50'
                         }`}
                       >
-                        🌟 おすすめ
+                        <span className="inline-flex items-center gap-1">
+                          <Star size={12} className="fill-current shrink-0" />
+                          <span>おすすめ</span>
+                        </span>
                       </button>
                     )}
                     <button
@@ -286,7 +292,12 @@ export default function ResultTab({ logic }: Props) {
                     {/* 1. 日時やラベル（一番上） */}
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        {tier === 1 && <span className="inline-block px-2 py-1 bg-green-500 text-white text-[10px] font-bold rounded mb-1 shadow-sm">🌟 おすすめ</span>}
+                        {tier === 1 && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-600 text-white text-[10px] font-bold rounded mb-1 shadow-xs">
+                            <Star size={10} className="fill-current shrink-0" />
+                            <span>おすすめ</span>
+                          </span>
+                        )}
                         <div className="font-bold text-base sm:text-lg dark:text-gray-100 tracking-tight">
                           {format(getFixedDate(slot.start_at), 'M/d (E)', { locale: ja })} {formatSlotTime(slot.start_at, slot.end_at)}
                         </div>
@@ -338,7 +349,10 @@ export default function ResultTab({ logic }: Props) {
       </div>
 
         <div className="bg-white dark:bg-gray-900 rounded-xl shadow p-6 overflow-hidden">
-          <h2 className="text-xl font-bold mb-4 dark:text-gray-100">👥 回答者マトリックス</h2>
+          <h2 className="text-xl font-bold mb-4 dark:text-gray-100 flex items-center gap-2">
+            <Users size={20} className="text-blue-600 dark:text-blue-400 shrink-0" />
+            <span>回答者マトリックス</span>
+          </h2>
           {logic.matrix.length === 0 ? (
             <p className="text-gray-500">まだ回答がありません。</p>
           ) : (
@@ -356,7 +370,7 @@ export default function ResultTab({ logic }: Props) {
                       
                       return (
                         <th key={slot.id} className={`p-3 border-b-2 text-xs font-medium ${headerClass}`}>
-                          {tier === 1 && '🌟'}<br/>
+                          {tier === 1 && <Star size={12} className="inline-block text-amber-500 fill-amber-500 mb-0.5" />}<br/>
                           {format(getFixedDate(slot.start_at), 'M/d(E)', { locale: ja })}<br/>
                           {formatSlotTime(slot.start_at, slot.end_at)}
                         </th>

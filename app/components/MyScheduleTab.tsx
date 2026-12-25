@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
-import { CalendarCheck, ChevronDown, ChevronRight } from 'lucide-react';
+import { CalendarCheck, ChevronDown, ChevronRight, Pin } from 'lucide-react';
 import { getFixedDate, formatSlotTime } from '@/lib/utils';
 import { useEventLogic } from '@/app/hooks/useEventLogic';
 import Link from 'next/link'; // ← これを追加！
@@ -30,7 +30,10 @@ export default function MyScheduleTab({ logic }: Props) {
         <Link href={`/event/${schedule.event_id}`} className="block bg-white dark:bg-gray-800/80 border-2 border-yellow-300 dark:border-yellow-600/50 p-4 rounded-xl shadow-sm hover:bg-yellow-50 dark:hover:bg-gray-700 transition-colors group">
           <div className="flex justify-between items-center mb-2">
             <div className="flex items-center gap-2">
-              <span className="text-xs bg-yellow-500 dark:bg-yellow-600 text-white px-2 py-1 rounded-full font-bold shadow-sm">📌 仮確定</span>
+              <span className="inline-flex items-center gap-1 text-xs bg-yellow-500 dark:bg-yellow-600 text-white px-2 py-1 rounded-full font-bold shadow-sm">
+                <Pin size={11} className="shrink-0" />
+                <span>仮確定</span>
+              </span>
               <span className="font-extrabold text-lg text-gray-800 dark:text-gray-100 group-hover:text-yellow-600 dark:group-hover:text-yellow-400 transition-colors">{formatSlotTime(schedule.start_at, schedule.end_at)}</span>
             </div>
             <ChevronRight size={18} className="text-gray-400 group-hover:text-yellow-500 transition-colors" />

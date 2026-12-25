@@ -19,7 +19,7 @@ export default function GoogleLoginButton({ label = 'Googleでログインして
 
     if (error) {
       console.error('ログインエラー:', error.message);
-      alert('ログインに失敗しました💦');
+      alert('ログインに失敗しました');
     }
   };
 

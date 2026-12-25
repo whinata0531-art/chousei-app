@@ -27,12 +27,12 @@ export default function Error({
         </div>
         
         <h1 className="text-2xl font-extrabold text-gray-800 dark:text-gray-100 mb-3 tracking-tight">
-          ただいまアクセス集中につき<br/>ちょっとパンクしてます！🤯
+          ただいまアクセス集中につき<br/>読み込みに失敗しました
         </h1>
         
-        <p className="text-gray-600 dark:text-gray-400 mb-8 text-sm leading-relaxed font-bold">
-          たくさんの方にご利用いただき、サーバーが一時的にダウンしているか、通信に失敗しました。<br/><br/>
-          データは安全に金庫に守られていますので、数分待ってからもう一度お試しください🙇‍♂️
+        <p className="text-gray-600 dark:text-gray-400 mb-8 text-sm leading-relaxed font-medium">
+          サーバーが一時的に混雑しているか、通信に失敗しました。<br/><br/>
+          データは安全に保存されていますので、少し待ってからもう一度お試しください。
         </p>
 
         <div className="space-y-2.5">

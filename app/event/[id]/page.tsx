@@ -2,7 +2,7 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { Settings, Home, ArrowUp, Edit3, Loader2, Share2, Check } from 'lucide-react';
+import { Settings, Home, ArrowUp, Edit3, Loader2, Share2, Check, ClipboardEdit, BarChart3 } from 'lucide-react';
 import { useEventLogic } from '../../hooks/useEventLogic';
 import { buildShortEventUrl, copyTextToClipboard } from '@/lib/utils';
 
@@ -39,7 +39,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
     const ok = await copyTextToClipboard(shortUrl);
     if (ok) {
       setLinkCopied(true);
-      logic.showToast('短縮リンクをコピーしました✨', 'success');
+      logic.showToast('短縮リンクをコピーしました', 'success');
       setTimeout(() => setLinkCopied(false), 2000);
     } else {
       logic.showToast('リンクのコピーに失敗しました', 'error');
@@ -138,11 +138,13 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
       <div className="sticky top-0 z-30 bg-white dark:bg-[#0a0a0a] pt-2 -mx-4 px-4 will-change-transform">
         <div className="pb-3">
           <div className="flex h-11 bg-gray-200 dark:bg-gray-800 rounded-lg p-1 shadow-sm">
-            <button onClick={() => logic.setActiveTab('response')} className={`flex-1 text-sm font-bold rounded-md transition-all ${logic.activeTab === 'response' ? 'bg-white dark:bg-gray-700 shadow text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}>
-              📝 回答
+            <button onClick={() => logic.setActiveTab('response')} className={`flex-1 text-sm font-bold rounded-md transition-all flex items-center justify-center gap-1.5 ${logic.activeTab === 'response' ? 'bg-white dark:bg-gray-700 shadow text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}>
+              <ClipboardEdit size={15} className="shrink-0" />
+              <span>回答</span>
             </button>
-            <button onClick={() => logic.setActiveTab('result')} className={`flex-1 text-sm font-bold rounded-md transition-all ${logic.activeTab === 'result' ? 'bg-white dark:bg-gray-700 shadow text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}>
-              📊 集計
+            <button onClick={() => logic.setActiveTab('result')} className={`flex-1 text-sm font-bold rounded-md transition-all flex items-center justify-center gap-1.5 ${logic.activeTab === 'result' ? 'bg-white dark:bg-gray-700 shadow text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}>
+              <BarChart3 size={15} className="shrink-0" />
+              <span>集計</span>
             </button>
           </div>
         </div>

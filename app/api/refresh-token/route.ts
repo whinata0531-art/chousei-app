@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     // もしGoogleに怒られたらエラーを返す
     if (!response.ok) {
       console.error('Googleトークン更新エラー:', data);
-      return NextResponse.json({ error: '鍵の交換に失敗したよ💦' }, { status: response.status });
+      return NextResponse.json({ error: 'トークンの更新に失敗しました' }, { status: response.status });
     }
 
     // 4. 無事にゲットした「新しい1時間用の鍵」をフロントエンドに渡す！

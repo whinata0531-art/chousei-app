@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { format, isSameDay, subMonths, addMonths } from 'date-fns';
 import { ja } from 'date-fns/locale';
-import { CalendarDays, History, Calendar as CalendarIcon, ChevronLeft, ChevronRight, ChevronDown, Trash2, Plus, X, CheckCircle2 } from 'lucide-react';
+import { CalendarDays, History, Calendar as CalendarIcon, ChevronLeft, ChevronRight, ChevronDown, Trash2, Plus, X, CheckCircle2, Sun } from 'lucide-react';
 import { useTopPageLogic } from '@/app/hooks/useTopPageLogic';
 
 type Props = { logic: ReturnType<typeof useTopPageLogic> };
@@ -236,7 +236,10 @@ export default function CreateEventTab({ logic }: Props) {
                   <div className="p-3 bg-white dark:bg-gray-800">
                     {block.isAllDay ? (
                       <div className="text-center py-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 text-blue-600 dark:text-blue-400 font-bold text-sm">
-                        🌟 終日 (0:00〜23:59) で設定されています
+                        <div className="inline-flex items-center justify-center gap-1.5">
+                          <Sun size={15} className="shrink-0" />
+                          <span>終日 (0:00〜23:59) で設定されています</span>
+                        </div>
                         <p className="text-xs text-gray-400 font-normal mt-1">※チェックを外すと記憶していた個別の時間枠に戻ります</p>
                       </div>
                     ) : (

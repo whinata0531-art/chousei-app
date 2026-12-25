@@ -14,6 +14,8 @@ import {
   ChevronRight,
   ChevronDown,
   Loader2,
+  Edit3,
+  Sun,
 } from 'lucide-react';
 import {
   addMinutes,
@@ -342,7 +344,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
     newBlocks.sort((a, b) => a.date.localeCompare(b.date));
     setDayBlocks(newBlocks);
     setIsBulkOpen(false);
-    showToast('条件に合う日程枠を追加しました✨', 'success');
+    showToast('条件に合う日程枠を追加しました', 'success');
   };
 
   const scrollToTop = () => {
@@ -417,7 +419,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
       router.push(`/event/${eventId}`);
     } catch {
-      showToast('保存中にエラーが発生しました💦', 'error');
+      showToast('保存中にエラーが発生しました', 'error');
       setSaving(false);
     }
   };
@@ -463,7 +465,10 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         >
           <ArrowLeft size={16} /> 戻る
         </button>
-        <h1 className="text-xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight">✏️ イベント編集</h1>
+        <h1 className="text-xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight inline-flex items-center gap-1.5 whitespace-nowrap">
+          <Edit3 size={18} className="text-blue-600 dark:text-blue-400 shrink-0" />
+          <span>イベント編集</span>
+        </h1>
         <div className="w-16" />
       </div>
 
@@ -767,7 +772,10 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                     <div className="p-3 bg-white dark:bg-gray-800">
                       {block.isAllDay ? (
                         <div className="text-center py-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 text-blue-600 dark:text-blue-400 font-bold text-sm">
-                          🌟 終日 (0:00〜23:59) で設定されています
+                          <div className="inline-flex items-center justify-center gap-1.5">
+                            <Sun size={15} className="shrink-0" />
+                            <span>終日 (0:00〜23:59) で設定されています</span>
+                          </div>
                           <p className="text-xs text-gray-400 font-normal mt-1">
                             ※チェックを外すと記憶していた個別の時間枠に戻ります
                           </p>
@@ -859,7 +867,6 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         <div className="max-w-xl mx-auto space-y-2">
           {hasSlotChanges && (
             <div className="text-center text-[11px] sm:text-xs font-bold text-gray-600 dark:text-gray-300 bg-blue-50/80 dark:bg-blue-900/25 border border-blue-200/70 dark:border-blue-800/40 rounded-lg py-1.5 px-2.5">
-              <span>✨ </span>
               {diffSummary.addedCount > 0 && (
                 <span className="text-green-700 dark:text-green-400">追加 +{diffSummary.addedCount}枠</span>
               )}

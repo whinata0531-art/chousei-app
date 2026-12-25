@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
-import { CalendarCheck, History as HistoryIcon, ChevronRight, ChevronDown, Trash2 } from 'lucide-react';
+import { CalendarCheck, History as HistoryIcon, ChevronRight, ChevronDown, Trash2, Pin } from 'lucide-react';
 import Link from 'next/link';
 import { getFixedDate, formatSlotTime } from '@/lib/utils';
 import { useTopPageLogic } from '@/app/hooks/useTopPageLogic';
@@ -29,7 +29,10 @@ export default function TopMyScheduleTab({ logic }: Props) {
         <Link href={`/event/${schedule.event_id}`} className="block bg-white dark:bg-gray-800 border-2 border-yellow-300 dark:border-yellow-600 p-4 rounded-xl shadow-sm hover:bg-yellow-50 dark:hover:bg-gray-700 transition-colors group">
           <div className="flex justify-between items-center mb-2">
             <div className="flex items-center gap-2">
-              <span className="text-xs bg-yellow-400 text-white px-2 py-1 rounded-full font-bold shadow-sm">📌 仮確定</span>
+              <span className="inline-flex items-center gap-1 text-xs bg-yellow-400 text-white px-2 py-1 rounded-full font-bold shadow-sm">
+                <Pin size={11} className="shrink-0" />
+                <span>仮確定</span>
+              </span>
               <span className="font-extrabold text-lg text-gray-800 dark:text-gray-100 group-hover:text-yellow-600 dark:group-hover:text-yellow-400 transition-colors">
                 {formatSlotTime(schedule.start_at, schedule.end_at)}
               </span>

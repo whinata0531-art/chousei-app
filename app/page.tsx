@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Link as LinkIcon, Share2, ChevronRight, Settings, ArrowUp, Edit3, Check } from 'lucide-react';
+import { Link as LinkIcon, Share2, ChevronRight, Settings, ArrowUp, Edit3, Check, CalendarCheck2, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useTopPageLogic } from '@/app/hooks/useTopPageLogic';
 import CreateEventTab from '@/app/components/CreateEventTab';
@@ -24,7 +24,10 @@ export default function TopPage() {
 
     return (
       <div className="max-w-xl mx-auto p-6 mt-10 bg-white dark:bg-gray-900 rounded-xl shadow-md space-y-6">
-        <h1 className="text-2xl font-bold text-center text-green-600 dark:text-green-400">イベント作成完了！🎉</h1>
+        <h1 className="text-2xl font-bold text-center text-green-600 dark:text-green-400 flex items-center justify-center gap-2">
+          <CheckCircle2 size={24} className="shrink-0" />
+          <span>イベント作成完了</span>
+        </h1>
         <div className="bg-blue-50 dark:bg-blue-900/20 p-6 rounded-xl border border-blue-200 dark:border-blue-800/30 shadow-sm text-center">
           <p className="font-bold text-lg text-blue-900 dark:text-blue-300 mb-2">共有＆集計用 URL</p>
           <p className="text-sm text-blue-700 dark:text-blue-400 mb-4">※回答も集計の確認も、この短縮URL一つで全員ができます！</p>
@@ -61,7 +64,10 @@ export default function TopPage() {
   return (
     <div className="max-w-xl mx-auto p-4 mt-6 pb-28 [overflow-anchor:none]">
       <div className="flex justify-between items-center px-1 mb-6">
-        <h1 className="text-2xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight">📝 最強調整</h1>
+        <h1 className="text-xl sm:text-2xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight inline-flex items-center gap-2 whitespace-nowrap">
+          <CalendarCheck2 size={22} className="text-blue-600 dark:text-blue-400 shrink-0" />
+          <span>最強調整</span>
+        </h1>
         <div className="flex items-center gap-2">
           <RecentEventsModal
             recentEvents={logic.recentEvents}

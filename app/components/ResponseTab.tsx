@@ -261,8 +261,9 @@ export default function ResponseTab({ logic }: Props) {
             <div key={group.dateKey} className="relative">
               <div className="sticky top-[4.75rem] z-20 -mx-6 px-6 pt-1.5 pb-2 bg-white dark:bg-gray-900 border-b border-b-gray-100 dark:border-b-gray-800 shadow-[0_2px_4px_-2px_rgba(0,0,0,0.06)] flex items-center justify-between gap-2 pointer-events-none will-change-transform">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-sm font-bold text-blue-700 dark:text-blue-400 whitespace-nowrap">
-                    📅 {group.label}
+                  <span className="text-sm font-bold text-blue-700 dark:text-blue-400 whitespace-nowrap inline-flex items-center gap-1.5">
+                    <CalendarDays size={14} className="shrink-0" />
+                    <span>{group.label}</span>
                   </span>
                   <span className="text-[11px] font-bold text-gray-400 dark:text-gray-500 whitespace-nowrap">
                     ({group.slots.length})
