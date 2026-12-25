@@ -1,19 +1,50 @@
 'use client';
 
-import { use } from 'react';
+import { use, useState } from 'react';
 import Link from 'next/link';
-import { Settings, Home, ArrowUp, Edit3, Loader2 } from 'lucide-react';
+import { Settings, Home, ArrowUp, Edit3, Loader2, Share2, Check } from 'lucide-react';
 import { useEventLogic } from '../../hooks/useEventLogic';
+import { buildShortEventUrl, copyTextToClipboard } from '@/lib/utils';
 
 import ResponseTab from '../../components/ResponseTab';
 import ResultTab from '../../components/ResultTab';
 import RecentEventsModal from '../../components/RecentEventsModal';
+import EventNotFoundCard from '../../components/EventNotFoundCard';
 
 export default function EventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: eventId } = use(params);
+  const [linkCopied, setLinkCopied] = useState(false);
   
   // 裏方の処理を呼び出す
   const logic = useEventLogic(eventId);
+
+  const handleShareEventLink = async () => {
+    if (!logic.event) return;
+    const shortUrl = buildShortEventUrl(window.location.origin, eventId);
+    const isMobile = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+    if (isMobile && typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: logic.event.title,
+          text: `「${logic.event.title}」の日程調整をお願いします！`,
+          url: shortUrl,
+        });
+        return;
+      } catch (e: any) {
+        if (e?.name === 'AbortError') return;
+      }
+    }
+
+    const ok = await copyTextToClipboard(shortUrl);
+    if (ok) {
+      setLinkCopied(true);
+      logic.showToast('短縮リンクをコピーしました✨', 'success');
+      setTimeout(() => setLinkCopied(false), 2000);
+    } else {
+      logic.showToast('リンクのコピーに失敗しました', 'error');
+    }
+  };
 
   if (logic.loading) {
     return (
@@ -23,7 +54,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
       </div>
     );
   }
-  if (!logic.event) return <div className="text-center mt-20 text-red-500 font-bold">イベントが見つかりません（削除された可能性があります）</div>;
+  if (!logic.event) return <EventNotFoundCard />;
 
   const hasBottomBar =
     (logic.activeTab === 'result' && logic.isShareSelectMode) ||
@@ -80,13 +111,27 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
             {logic.event.description}
           </p>
         )}
-        <Link
-          href={`/event/${eventId}/edit`}
-          className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 hover:bg-blue-50 hover:text-blue-600 dark:bg-gray-800 dark:hover:bg-gray-700 dark:hover:text-blue-400 rounded-full border border-gray-200 dark:border-gray-700 transition shadow-xs"
-        >
-          <Edit3 size={14} />
-          <span>日程・内容を編集する</span>
-        </Link>
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={handleShareEventLink}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full border transition shadow-xs ${
+              linkCopied
+                ? 'text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-900/30 border-green-300 dark:border-green-700'
+                : 'text-blue-700 dark:text-blue-300 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 border-blue-200 dark:border-blue-800/60'
+            }`}
+          >
+            {linkCopied ? <Check size={14} /> : <Share2 size={14} />}
+            <span>{linkCopied ? 'コピーしました' : 'リンクを共有'}</span>
+          </button>
+          <Link
+            href={`/event/${eventId}/edit`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 hover:bg-blue-50 hover:text-blue-600 dark:bg-gray-800 dark:hover:bg-gray-700 dark:hover:text-blue-400 rounded-full border border-gray-200 dark:border-gray-700 transition shadow-xs"
+          >
+            <Edit3 size={14} />
+            <span>日程・内容を編集する</span>
+          </Link>
+        </div>
       </div>
 
       {/* 〜〜 タブ切り替えボタン（回答タブ時は下端の青いバーも同一sticky内に統合し、別階層のsticky干渉を防ぐ） 〜〜 */}

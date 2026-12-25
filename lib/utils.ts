@@ -97,3 +97,89 @@ export const parseRoutineFromSmartCopyRows = (rows: any[]) => {
   }
   return found ? routine : null;
 };
+
+// 💡 UUID形式のイベントIDから自前短縮URL（/e/<先頭8文字>）を生成する
+const FULL_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const buildShortEventUrl = (origin: string, eventId: string): string => {
+  if (FULL_UUID_REGEX.test(eventId)) {
+    return `${origin}/e/${eventId.slice(0, 8).toLowerCase()}`;
+  }
+  return `${origin}/event/${eventId}`;
+};
+
+// 💡 短縮コード（8〜32桁の16進数）を検索用のUUID最小〜最大範囲へ変換する
+export const shortCodeToUuidRange = (code: string): { minUuid: string; maxUuid: string } | null => {
+  const cleaned = (code || '').replace(/-/g, '').toLowerCase();
+  if (!/^[0-9a-f]{8,32}$/.test(cleaned)) return null;
+
+  const formatUuid = (hex32: string) =>
+    `${hex32.slice(0, 8)}-${hex32.slice(8, 12)}-${hex32.slice(12, 16)}-${hex32.slice(16, 20)}-${hex32.slice(20, 32)}`;
+
+  return {
+    minUuid: formatUuid(cleaned.padEnd(32, '0')),
+    maxUuid: formatUuid(cleaned.padEnd(32, 'f')),
+  };
+};
+
+// 💡 クリップボードへテキストをコピーする共通ヘルパー
+export const copyTextToClipboard = async (text: string): Promise<boolean> => {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // フォールバックへ進む
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+};
+
+// 💡 プライバシーポリシー／利用規約の「戻る」で元のページへ一発復帰するための記録管理
+const LEGAL_RETURN_PATH_KEY = 'legalReturnPath';
+
+const isLegalPath = (path: string) =>
+  path === '/privacy' || path.startsWith('/privacy?') || path === '/terms' || path.startsWith('/terms?');
+
+export const saveLegalReturnPath = (path?: string) => {
+  if (typeof window === 'undefined') return;
+  const target = path ?? `${window.location.pathname}${window.location.search}`;
+  if (!target || !target.startsWith('/') || isLegalPath(target)) return;
+  try {
+    sessionStorage.setItem(LEGAL_RETURN_PATH_KEY, target);
+  } catch {}
+};
+
+export const syncLegalReturnPathFromReferrer = () => {
+  if (typeof window === 'undefined' || !document.referrer) return;
+  try {
+    const ref = new URL(document.referrer);
+    if (ref.origin === window.location.origin) {
+      saveLegalReturnPath(`${ref.pathname}${ref.search}`);
+    }
+  } catch {}
+};
+
+export const consumeLegalReturnPath = (): string => {
+  if (typeof window === 'undefined') return '/';
+  try {
+    const saved = sessionStorage.getItem(LEGAL_RETURN_PATH_KEY);
+    sessionStorage.removeItem(LEGAL_RETURN_PATH_KEY);
+    if (saved && saved.startsWith('/') && !isLegalPath(saved)) {
+      return saved;
+    }
+  } catch {}
+  return '/';
+};

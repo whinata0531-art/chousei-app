@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { addMinutes, format, addDays, startOfMonth, endOfMonth, eachDayOfInterval, subMonths, addMonths, isSameDay } from 'date-fns';
-import { getFixedDate, generateId } from '@/lib/utils';
+import { getFixedDate, generateId, copyTextToClipboard } from '@/lib/utils';
 
 // 💡 型定義（一旦ここにまとめておくね！）
 export type HistoryItem = { title: string; slots: { startAt: string; endAt: string }[] };
@@ -364,9 +364,17 @@ export function useTopPageLogic() {
   };
 
   const handleShare = async (url: string) => {
-    if (navigator.share) {
-      try { await navigator.share({ title: '日程調整', text: `${title} の日程調整をお願いします！`, url }); } catch (error) {}
-    } else { alert('URLをコピーしてね！'); }
+    const isMobile = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (isMobile && typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ title: title || '日程調整', text: `${title} の日程調整をお願いします！`, url });
+        return;
+      } catch (error: any) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyTextToClipboard(url);
+    alert(ok ? '共有用の短縮URLをコピーしました！' : 'URLをコピーしてね！');
   };
 
   const scrollToTop = () => {

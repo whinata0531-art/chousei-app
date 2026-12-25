@@ -1,7 +1,8 @@
 'use client'; // 💡 エラー画面は必ず 'use client' にするというNext.jsの絶対ルール！
 
 import { useEffect } from 'react';
-import { AlertTriangle, RefreshCcw } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, RefreshCcw, Home } from 'lucide-react';
 
 export default function Error({
   error,
@@ -34,13 +35,23 @@ export default function Error({
           データは安全に金庫に守られていますので、数分待ってからもう一度お試しください🙇‍♂️
         </p>
 
-        <button
-          onClick={() => reset()} // 💡 これを押すと、Next.jsがもう一回通信をリトライしてくれる！
-          className="w-full flex items-center justify-center gap-2 bg-blue-600 dark:bg-blue-500 text-white py-3 px-4 rounded-xl font-bold hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors shadow-md"
-        >
-          <RefreshCcw size={20} />
-          もう一度読み込んでみる
-        </button>
+        <div className="space-y-2.5">
+          <button
+            onClick={() => reset()} // 💡 これを押すと、Next.jsがもう一回通信をリトライしてくれる！
+            className="w-full flex items-center justify-center gap-2 bg-blue-600 dark:bg-blue-500 text-white py-3 px-4 rounded-xl font-bold hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors shadow-md"
+          >
+            <RefreshCcw size={20} />
+            もう一度読み込んでみる
+          </button>
+
+          <Link
+            href="/"
+            className="w-full inline-flex items-center justify-center gap-1.5 text-sm font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700/70 hover:bg-gray-200 dark:hover:bg-gray-700 py-2.5 px-4 rounded-xl transition-colors"
+          >
+            <Home size={16} />
+            トップページへ戻る
+          </Link>
+        </div>
         
       </div>
     </div>

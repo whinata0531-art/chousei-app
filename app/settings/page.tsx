@@ -24,6 +24,7 @@ import {
   hasAnyRoutineSlot,
   syncRoutineToSupabase,
   parseRoutineFromSmartCopyRows,
+  saveLegalReturnPath,
 } from '../../lib/utils';
 import GoogleLoginButton from '../components/GoogleLoginButton';
 
@@ -872,11 +873,19 @@ export default function SettingsPage() {
 
       {/* フッター */}
       <footer className="pt-2 text-center text-xs text-gray-400 dark:text-gray-500 flex items-center justify-center gap-4">
-        <Link href="/terms" className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+        <Link
+          href="/terms"
+          onClick={() => saveLegalReturnPath()}
+          className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+        >
           利用規約
         </Link>
         <span>·</span>
-        <Link href="/privacy" className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+        <Link
+          href="/privacy"
+          onClick={() => saveLegalReturnPath()}
+          className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+        >
           プライバシーポリシー
         </Link>
       </footer>

@@ -30,6 +30,7 @@ import { ja } from 'date-fns/locale';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { generateId } from '@/lib/utils';
+import EventNotFoundCard from '@/app/components/EventNotFoundCard';
 
 type TimeSlot = { id: string; start: string; end: string };
 type DayBlock = { id: string; date: string; isAllDay: boolean; isExpanded: boolean; times: TimeSlot[] };
@@ -59,9 +60,15 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const [showCalendar, setShowCalendar] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(startOfMonth(new Date()));
   const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [serverError, setServerError] = useState<Error | null>(null);
   const [saving, setSaving] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
+
+  if (serverError) {
+    throw serverError;
+  }
 
   // 期間と曜日で一括追加用の状態
   const [isBulkOpen, setIsBulkOpen] = useState(false);
@@ -104,10 +111,25 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         localStorage.setItem('deviceGuestId', currentGuestId);
       }
 
-      const { data: eData } = await supabase.from('events').select('*').eq('id', eventId).single();
+      const { data: eData, error: eError } = await supabase
+        .from('events')
+        .select('*')
+        .eq('id', eventId)
+        .maybeSingle();
+
+      if (eError) {
+        if (eError.code === '22P02' || eError.code === 'PGRST116') {
+          setNotFound(true);
+          setLoading(false);
+          return;
+        }
+        setServerError(new Error('イベント情報の取得に失敗しました: ' + eError.message));
+        return;
+      }
+
       if (!eData) {
-        alert('イベントが見つかりません');
-        router.push('/');
+        setNotFound(true);
+        setLoading(false);
         return;
       }
       setTitle(eData.title);
@@ -407,6 +429,10 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         <p className="text-sm font-bold tracking-wide">イベント情報を読み込み中...</p>
       </div>
     );
+  }
+
+  if (notFound) {
+    return <EventNotFoundCard />;
   }
 
   return (

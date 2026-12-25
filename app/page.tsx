@@ -1,26 +1,44 @@
 'use client';
 
-import { Link as LinkIcon, Share2, ChevronRight, Settings, ArrowUp, Edit3 } from 'lucide-react';
+import { useState } from 'react';
+import { Link as LinkIcon, Share2, ChevronRight, Settings, ArrowUp, Edit3, Check } from 'lucide-react';
 import Link from 'next/link';
 import { useTopPageLogic } from '@/app/hooks/useTopPageLogic';
 import CreateEventTab from '@/app/components/CreateEventTab';
 import RecentEventsModal from '@/app/components/RecentEventsModal';
+import { buildShortEventUrl, copyTextToClipboard, saveLegalReturnPath } from '@/lib/utils';
 
 export default function TopPage() {
   const logic = useTopPageLogic();
+  const [copied, setCopied] = useState(false);
 
   if (logic.createdEventId) {
-    const eventUrl = `${window.location.origin}/event/${logic.createdEventId}`;
+    const eventUrl = buildShortEventUrl(window.location.origin, logic.createdEventId);
+    const handleCopy = async () => {
+      const ok = await copyTextToClipboard(eventUrl);
+      if (ok) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    };
+
     return (
       <div className="max-w-xl mx-auto p-6 mt-10 bg-white dark:bg-gray-900 rounded-xl shadow-md space-y-6">
         <h1 className="text-2xl font-bold text-center text-green-600 dark:text-green-400">イベント作成完了！🎉</h1>
         <div className="bg-blue-50 dark:bg-blue-900/20 p-6 rounded-xl border border-blue-200 dark:border-blue-800/30 shadow-sm text-center">
           <p className="font-bold text-lg text-blue-900 dark:text-blue-300 mb-2">共有＆集計用 URL</p>
-          <p className="text-sm text-blue-700 dark:text-blue-400 mb-4">※回答も集計の確認も、このURL一つで全員ができます！</p>
+          <p className="text-sm text-blue-700 dark:text-blue-400 mb-4">※回答も集計の確認も、この短縮URL一つで全員ができます！</p>
           <div className="flex items-center gap-2 mb-4">
             <input readOnly value={eventUrl} className="flex-1 p-3 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-200 focus:outline-none" />
-            <button onClick={() => { navigator.clipboard.writeText(eventUrl); alert('コピーしました！'); }} className="p-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors">
-              <LinkIcon size={20} />
+            <button
+              type="button"
+              onClick={handleCopy}
+              className={`p-3 text-white rounded-lg transition-colors ${
+                copied ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-500 hover:bg-blue-600'
+              }`}
+              title="短縮URLをコピー"
+            >
+              {copied ? <Check size={20} /> : <LinkIcon size={20} />}
             </button>
           </div>
           
@@ -64,11 +82,19 @@ export default function TopPage() {
       <CreateEventTab logic={logic} />
 
       <footer className="mt-8 mb-2 text-center text-xs text-gray-400 dark:text-gray-500 flex items-center justify-center gap-4">
-        <Link href="/terms" className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+        <Link
+          href="/terms"
+          onClick={() => saveLegalReturnPath()}
+          className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+        >
           利用規約
         </Link>
         <span>·</span>
-        <Link href="/privacy" className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+        <Link
+          href="/privacy"
+          onClick={() => saveLegalReturnPath()}
+          className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+        >
           プライバシーポリシー
         </Link>
       </footer>

@@ -128,6 +128,9 @@ export function useEventLogic(eventId: string) {
 
   // 💡 ① useEffectの外に、fetchAll関数を独立させて作る！（中身は今のままでOK）
   const fetchAll = async () => {
+    setLoading(true);
+    setEvent(null);
+
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.provider_token) {
       localStorage.setItem('google_provider_token', session.provider_token);
@@ -144,12 +147,27 @@ export function useEventLogic(eventId: string) {
     }
     setDeviceGuestId(currentGuestId);
 
-    // 💡 修正後：エラー（error）も受け取って、エラーなら爆発させる！💥
-    const { data: eData, error: eError } = await supabase.from('events').select('*').eq('id', eventId).single();
-    
+    // 💡 イベント取得：UUID形式不正(22P02)や該当なし(PGRST116 / null)はサーバー障害ではなく「不存在」として扱う
+    const { data: eData, error: eError } = await supabase
+      .from('events')
+      .select('*')
+      .eq('id', eventId)
+      .maybeSingle();
+
     if (eError) {
+      if (eError.code === '22P02' || eError.code === 'PGRST116') {
+        setEvent(null);
+        setLoading(false);
+        return;
+      }
       setServerError(new Error('イベント情報の取得に失敗しました: ' + eError.message));
-      return; // ここで処理ストップ！
+      return;
+    }
+
+    if (!eData) {
+      setEvent(null);
+      setLoading(false);
+      return;
     }
 
     const { data: sData, error: sError } = await supabase.from('slots').select('*').eq('event_id', eventId).order('start_at');
