@@ -4,6 +4,7 @@ import "./globals.css";
 import { Analytics } from '@vercel/analytics/react';
 // 💡 1. 作った警告バーの部品をインポート！
 import InAppBrowserWarning from "./components/InAppBrowserWarning";
+import LegalReturnTracker from "./components/LegalReturnTracker";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -40,6 +41,7 @@ export default function RootLayout({
         >
           {/* 💡 2. bodyの一番上にポンッと置く！ */}
           <InAppBrowserWarning />
+          <LegalReturnTracker />
           
           {children}
         </div>

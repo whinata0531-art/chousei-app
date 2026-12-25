@@ -150,13 +150,24 @@ export const copyTextToClipboard = async (text: string): Promise<boolean> => {
 // 💡 プライバシーポリシー／利用規約の「戻る」で元のページへ一発復帰するための記録管理
 const LEGAL_RETURN_PATH_KEY = 'legalReturnPath';
 
-const isLegalPath = (path: string) =>
+export const isLegalPath = (path: string) =>
   path === '/privacy' ||
   path.startsWith('/privacy?') ||
   path === '/terms' ||
   path.startsWith('/terms?') ||
   path === '/contact' ||
   path.startsWith('/contact?');
+
+const getSavedLegalReturnPath = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const saved = sessionStorage.getItem(LEGAL_RETURN_PATH_KEY);
+    if (saved && saved.startsWith('/') && !isLegalPath(saved)) {
+      return saved;
+    }
+  } catch {}
+  return null;
+};
 
 export const saveLegalReturnPath = (path?: string) => {
   if (typeof window === 'undefined') return;
@@ -169,6 +180,7 @@ export const saveLegalReturnPath = (path?: string) => {
 
 export const syncLegalReturnPathFromReferrer = () => {
   if (typeof window === 'undefined' || !document.referrer) return;
+  if (getSavedLegalReturnPath()) return;
   try {
     const ref = new URL(document.referrer);
     if (ref.origin === window.location.origin) {
@@ -179,12 +191,9 @@ export const syncLegalReturnPathFromReferrer = () => {
 
 export const consumeLegalReturnPath = (): string => {
   if (typeof window === 'undefined') return '/';
+  const saved = getSavedLegalReturnPath();
   try {
-    const saved = sessionStorage.getItem(LEGAL_RETURN_PATH_KEY);
     sessionStorage.removeItem(LEGAL_RETURN_PATH_KEY);
-    if (saved && saved.startsWith('/') && !isLegalPath(saved)) {
-      return saved;
-    }
   } catch {}
-  return '/';
+  return saved || '/';
 };
