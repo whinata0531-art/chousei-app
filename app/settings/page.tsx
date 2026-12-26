@@ -110,7 +110,6 @@ export default function SettingsPage() {
   const [routine, setRoutine] = useState<WeeklyRoutine>(EMPTY_ROUTINE);
   const [routineMemory, setRoutineMemory] = useState<Record<number, RoutineSlot[]>>({});
   const [isDetailedMode, setIsDetailedMode] = useState(false);
-  const [isGoogleOpen, setIsGoogleOpen] = useState(false);
   const [isShiftOpen, setIsShiftOpen] = useState(false);
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [saveBadge, setSaveBadge] = useState<'idle' | 'saved'>('idle');
@@ -429,14 +428,9 @@ export default function SettingsPage() {
         <div className="w-16" />
       </div>
 
-      {/* カード1：Googleアカウント・カレンダー連携（アコーディオン） */}
+      {/* カード1：Googleアカウント・カレンダー連携（常時表示） */}
       <section className="bg-white dark:bg-gray-900 rounded-xl shadow-md border border-gray-100 dark:border-gray-800 border-t-4 border-t-emerald-500 overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setIsGoogleOpen(prev => !prev)}
-          aria-expanded={isGoogleOpen}
-          className="w-full px-4 sm:px-5 py-4 text-left flex items-center justify-between gap-3 hover:bg-gray-50/70 dark:hover:bg-gray-800/40 transition-colors"
-        >
+        <div className="px-4 sm:px-5 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <RefreshCw size={18} />
@@ -457,20 +451,13 @@ export default function SettingsPage() {
                 )}
               </div>
               <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                {user ? user.email : '予定の自動反映・端末間のデータ引き継ぎ'}
+                予定の自動反映・端末間のデータ引き継ぎ
               </p>
             </div>
           </div>
-          <span className="w-7 h-7 rounded-full bg-gray-100/90 dark:bg-gray-800 text-gray-500 dark:text-gray-400 flex items-center justify-center shrink-0">
-            <ChevronDown
-              size={16}
-              className={`transition-transform duration-200 ${isGoogleOpen ? 'rotate-180' : ''}`}
-            />
-          </span>
-        </button>
+        </div>
 
-        {isGoogleOpen && (
-          <div className="px-4 sm:px-5 pb-5 pt-4 border-t border-gray-100 dark:border-gray-800">
+        <div className="px-4 sm:px-5 pb-5 pt-4 border-t border-gray-100 dark:border-gray-800">
             {user ? (
               <div className="bg-emerald-50/60 dark:bg-emerald-900/15 p-5 rounded-xl border border-emerald-200 dark:border-emerald-800/40 flex flex-col items-center text-center gap-3">
                 <div className="text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1.5 text-base">
@@ -532,8 +519,7 @@ export default function SettingsPage() {
                 </div>
               </div>
             )}
-          </div>
-        )}
+        </div>
       </section>
 
       {/* カード2：固定シフト（アコーディオン＆展開時は上部追従ヘッダー） */}
