@@ -56,33 +56,27 @@ export default function CreateEventTab({ logic }: Props) {
           </div>
         </div>
         
-        <div className="bg-blue-50/75 dark:bg-blue-500/10 rounded-xl border border-blue-200/80 dark:border-blue-500/30 overflow-hidden shadow-xs transition-all">
+        <div className="bg-gray-50/70 dark:bg-gray-800/40 rounded-xl border border-gray-200/90 dark:border-gray-700/80 overflow-hidden transition-all">
           <button
             type="button"
             onClick={() => logic.setIsBulkOpen(!logic.isBulkOpen)}
             aria-expanded={logic.isBulkOpen}
-            className="w-full flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-blue-50 dark:hover:bg-blue-500/15 transition-colors text-left"
+            className="w-full flex items-center justify-between gap-2 px-3.5 py-3 hover:bg-gray-100/70 dark:hover:bg-gray-800/70 transition-colors text-left"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                <CalendarDays size={16} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm sm:text-base font-extrabold text-gray-800 dark:text-gray-100 whitespace-nowrap">
-                  期間と曜日で一括作成
-                </p>
-                <p className="text-[11px] font-medium text-blue-700/80 dark:text-blue-300/80 truncate">
-                  1ヶ月分のコマ割りを一気に作成
-                </p>
-              </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <CalendarDays size={17} className="text-blue-600 dark:text-blue-400 shrink-0" />
+              <span className="text-sm font-bold text-gray-800 dark:text-gray-100 whitespace-nowrap">
+                期間と曜日で一括作成
+              </span>
             </div>
-            <span className="w-7 h-7 rounded-full bg-white/80 dark:bg-gray-800/80 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-              <ChevronDown size={16} className={`transition-transform duration-200 ${logic.isBulkOpen ? 'rotate-180' : ''}`} />
-            </span>
+            <ChevronDown
+              size={17}
+              className={`text-gray-400 dark:text-gray-500 transition-transform duration-200 shrink-0 ${logic.isBulkOpen ? 'rotate-180' : ''}`}
+            />
           </button>
 
           {logic.isBulkOpen && (
-            <div className="p-3.5 sm:p-4 space-y-3.5 border-t border-blue-200/60 dark:border-blue-500/20 bg-white/60 dark:bg-gray-900/40">
+            <div className="p-3.5 sm:p-4 space-y-3.5 border-t border-gray-200/80 dark:border-gray-700/80 bg-white/70 dark:bg-gray-900/40">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <div className="flex items-center gap-2 flex-1 min-w-0 bg-white dark:bg-gray-800 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700">
                   <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 shrink-0 sm:hidden">開始</span>
