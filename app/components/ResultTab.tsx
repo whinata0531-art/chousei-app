@@ -4,13 +4,20 @@ import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import { ChevronDown, ChevronRight, Share2, Copy, Check, X, CheckSquare, Square, Send, BarChart3, Users, Star } from 'lucide-react';
 import { getFixedDate, getFixedEndDate, formatSlotTime } from '@/lib/utils';
+import { getJapaneseHolidayName, getDateTextColorClass } from '@/lib/holidays';
 import { useEventLogic } from '../hooks/useEventLogic';
-import { AggregatedSlot } from '../types';
+import { AggregatedSlot, Status } from '../types';
+import StatusMark from './StatusMark';
 
 type Props = { logic: ReturnType<typeof useEventLogic> };
 
 export default function ResultTab({ logic }: Props) {
-  const getStatusIcon = (s: string) => s === 'maru' ? '⭕️' : s === 'sankaku' ? '🔺' : s === 'batsu' ? '❌' : '-';
+  const renderStatusIcon = (s: string) =>
+    s === 'maru' || s === 'sankaku' || s === 'batsu' ? (
+      <StatusMark status={s as Status} size={17} />
+    ) : (
+      <span className="text-gray-400 text-sm">-</span>
+    );
 
   // 📤 候補日程の共有モード・モーダル用の状態
   const { isShareSelectMode, setIsShareSelectMode } = logic;
@@ -178,10 +185,10 @@ export default function ResultTab({ logic }: Props) {
       <div className="space-y-6">
         <div className="bg-white dark:bg-gray-900 rounded-xl shadow">
           <div className="sticky top-16 z-20 -mx-2 px-2 bg-white dark:bg-[#0a0a0a] will-change-transform">
-            <div className="bg-white dark:bg-gray-900 border-t-4 border-t-green-500 dark:border-t-green-500 px-6 py-4 border-b border-b-gray-200 dark:border-b-gray-700 shadow-sm rounded-t-xl">
+            <div className="bg-white dark:bg-gray-900 border-t-4 border-t-blue-500 dark:border-t-blue-500 px-6 py-4 border-b border-b-gray-200 dark:border-b-gray-700 shadow-sm rounded-t-xl">
               <button onClick={() => logic.setIsSummaryOpen(!logic.isSummaryOpen)} className="w-full flex items-center justify-between focus:outline-none">
                 <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-                  <BarChart3 size={20} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <BarChart3 size={20} className="text-blue-600 dark:text-blue-400 shrink-0" />
                   <span>日程ごとの集計</span>
                 </h2>
                 <div className="p-1 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 transition-colors">
@@ -205,7 +212,10 @@ export default function ResultTab({ logic }: Props) {
                   </div>
                   <div className="flex items-center gap-2 sm:border-l dark:border-gray-600 sm:pl-4">
                     <input type="checkbox" id="hideBatsu" checked={logic.hideBatsu} onChange={e => logic.setHideBatsu(e.target.checked)} className="w-4 h-4" />
-                    <label htmlFor="hideBatsu" className="text-sm font-medium dark:text-gray-300 cursor-pointer">❌を除外</label>
+                    <label htmlFor="hideBatsu" className="inline-flex items-center gap-1 text-sm font-medium dark:text-gray-300 cursor-pointer">
+                      <StatusMark status="batsu" size={13} />
+                      <span>を除外</span>
+                    </label>
                   </div>
                 </div>
 
@@ -229,7 +239,7 @@ export default function ResultTab({ logic }: Props) {
                 </button>
               </div>
 
-              {/* 📤 共有モード中のスッキリした一括選択バー */}
+              {/* 共有モード中のスッキリした一括選択バー */}
               {isShareSelectMode && (
                 <div className="mb-4 px-3 py-2.5 bg-blue-50/80 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl flex flex-wrap items-center justify-between gap-2 animate-fade-in">
                   <span className="text-xs font-bold text-blue-800 dark:text-blue-300">
@@ -277,9 +287,13 @@ export default function ResultTab({ logic }: Props) {
               {logic.sortedAndFilteredSlots.map((slot) => {
                 const tier = logic.getSlotTier(slot);
                 const isSelected = selectedSlotIds.includes(slot.id);
+                const slotDate = getFixedDate(slot.start_at);
+                const dateKey = format(slotDate, 'yyyy-MM-dd');
+                const dateColorClass = getDateTextColorClass(dateKey);
+                const holidayName = getJapaneseHolidayName(dateKey);
                 const highlightClass = 
                   tier === 1 ? 'bg-green-50 border-green-400 ring-2 ring-green-200 dark:bg-green-900/30 dark:border-green-600 dark:ring-green-800/50' :
-                  tier === 2 ? 'bg-orange-50 border-orange-300 dark:bg-yellow-900/20 dark:border-yellow-600/50' :
+                  tier === 2 ? 'bg-amber-50 border-amber-300 dark:bg-amber-900/20 dark:border-amber-600/50' :
                   'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700';
 
                 return (
@@ -304,7 +318,11 @@ export default function ResultTab({ logic }: Props) {
                           </span>
                         )}
                         <div className="font-bold text-base sm:text-lg dark:text-gray-100 tracking-tight">
-                          {format(getFixedDate(slot.start_at), 'M/d (E)', { locale: ja })} {formatSlotTime(slot.start_at, slot.end_at)}
+                          <span title={holidayName || undefined} className={dateColorClass}>
+                            {format(slotDate, 'M/d (E)', { locale: ja })}
+                            {holidayName && <span className="ml-0.5 text-[10px] font-extrabold">祝</span>}
+                          </span>{' '}
+                          <span>{formatSlotTime(slot.start_at, slot.end_at)}</span>
                         </div>
                       </div>
 
@@ -318,11 +336,20 @@ export default function ResultTab({ logic }: Props) {
                     {/* 2. 左に集計、右に名前（横並びにして空きスペースをフル活用！） */}
                     <div className="flex flex-row items-start justify-between gap-3">
       
-                      {/* 左側：〇△×の集計 */}
+                      {/* 左側：◯△×の集計 */}
                       <div className="flex gap-4 text-center shrink-0 pt-1">
-                        <div><div className="text-[12px] text-gray-500 font-medium">⭕️</div><div className="font-bold text-green-600 dark:text-green-400 text-xl leading-none mt-1">{slot.maru}</div></div>
-                        <div><div className="text-[12px] text-gray-500 font-medium">🔺</div><div className="font-bold text-orange-500 dark:text-orange-400 text-xl leading-none mt-1">{slot.sankaku}</div></div>
-                        <div><div className="text-[12px] text-gray-500 font-medium">❌</div><div className="font-bold text-red-500 dark:text-red-400 text-xl leading-none mt-1">{slot.batsu}</div></div>
+                        <div className="flex flex-col items-center">
+                          <StatusMark status="maru" size={14} />
+                          <div className="font-bold text-emerald-600 dark:text-emerald-400 text-xl leading-none mt-1.5">{slot.maru}</div>
+                        </div>
+                        <div className="flex flex-col items-center">
+                          <StatusMark status="sankaku" size={14} />
+                          <div className="font-bold text-amber-500 dark:text-amber-400 text-xl leading-none mt-1.5">{slot.sankaku}</div>
+                        </div>
+                        <div className="flex flex-col items-center">
+                          <StatusMark status="batsu" size={14} />
+                          <div className="font-bold text-rose-500 dark:text-rose-400 text-xl leading-none mt-1.5">{slot.batsu}</div>
+                        </div>
                       </div>
 
                       {/* 右側：名前バッジ（右詰めで配置し、人数が多い場合は折り返す） */}
@@ -331,9 +358,9 @@ export default function ResultTab({ logic }: Props) {
                           const status = row.answers[slot.id];
                           if (status !== 'sankaku' && status !== 'batsu') return null;
                           const config = 
-                            status === 'sankaku' ? { icon: '△', css: 'bg-orange-50 text-orange-700 border-orange-200' } :
-                            status === 'batsu' ? { icon: '×', css: 'bg-red-50 text-red-700 border-red-200' } :
-                            { icon: '-', css: 'bg-gray-50 text-gray-400 border-gray-100' };
+                            status === 'sankaku'
+                              ? { icon: '△', css: 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30' }
+                              : { icon: '×', css: 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30' };
 
                           return (
                             <div key={idx} className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold border ${config.css}`}>
@@ -368,15 +395,22 @@ export default function ResultTab({ logic }: Props) {
                     <th className="p-3 border-b-2 bg-gray-50 dark:bg-gray-800 font-bold text-gray-700 dark:text-gray-300 sticky left-0 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">名前</th>
                     {[...logic.aggregated].sort((a, b) => a.originalIndex - b.originalIndex).map(slot => {
                       const tier = logic.getSlotTier(slot);
+                      const slotDate = getFixedDate(slot.start_at);
+                      const dateKey = format(slotDate, 'yyyy-MM-dd');
+                      const holidayName = getJapaneseHolidayName(dateKey);
                       const headerClass = 
                         tier === 1 ? 'bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-400 border-green-300 dark:border-green-700' :
-                        tier === 2 ? 'bg-orange-100 dark:bg-yellow-900/30 text-orange-800 dark:text-yellow-400 border-orange-200 dark:border-yellow-700/50' : 
+                        tier === 2 ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-700/50' : 
                         'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 dark:border-gray-700';
+                      const dateToneClass = tier === 1 || tier === 2 ? '' : getDateTextColorClass(dateKey);
                       
                       return (
                         <th key={slot.id} className={`p-3 border-b-2 text-xs font-medium ${headerClass}`}>
                           {tier === 1 && <Star size={12} className="inline-block text-amber-500 fill-amber-500 mb-0.5" />}<br/>
-                          {format(getFixedDate(slot.start_at), 'M/d(E)', { locale: ja })}<br/>
+                          <span title={holidayName || undefined} className={`font-bold ${dateToneClass}`}>
+                            {format(slotDate, 'M/d(E)', { locale: ja })}
+                            {holidayName && <span className="ml-0.5 text-[9px] font-extrabold">祝</span>}
+                          </span><br/>
                           {formatSlotTime(slot.start_at, slot.end_at)}
                         </th>
                       );
@@ -391,10 +425,14 @@ export default function ResultTab({ logic }: Props) {
                         const tier = logic.getSlotTier(slot);
                         const cellClass = 
                           tier === 1 ? 'bg-green-50 dark:bg-green-900/20' :
-                          tier === 2 ? 'bg-orange-50/50 dark:bg-yellow-900/20' : 'dark:bg-gray-800';
+                          tier === 2 ? 'bg-amber-50/50 dark:bg-amber-900/15' : 'dark:bg-gray-800';
                           
                         return (
-                          <td key={slot.id} className={`p-3 border-b dark:border-gray-700 text-center text-xl ${cellClass}`}>{getStatusIcon(row.answers[slot.id])}</td>
+                          <td key={slot.id} className={`p-3 border-b dark:border-gray-700 text-center ${cellClass}`}>
+                            <span className="inline-flex items-center justify-center">
+                              {renderStatusIcon(row.answers[slot.id])}
+                            </span>
+                          </td>
                         );
                       })}
                     </tr>
@@ -406,7 +444,7 @@ export default function ResultTab({ logic }: Props) {
         </div>
       </div>
 
-      {/* 📤 日程選択モード中の画面下部固定バー */}
+      {/* 日程選択モード中の画面下部固定バー */}
       {isShareSelectMode && (
         <div className="fixed bottom-0 left-0 right-0 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t-2 border-blue-500 shadow-[0_-4px_12px_rgba(0,0,0,0.15)] z-40">
           <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
@@ -435,7 +473,7 @@ export default function ResultTab({ logic }: Props) {
         </div>
       )}
 
-      {/* 📤 共有・コピー用モーダル */}
+      {/* 共有・コピー用モーダル */}
       {isShareModalOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border dark:border-gray-700 w-full max-w-lg overflow-hidden animate-fade-in">

@@ -5,8 +5,10 @@ import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import { CalendarCheck, CalendarDays, History, Loader2, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import { getFixedDate, getFixedEndDate, formatSlotTime } from '@/lib/utils';
+import { getJapaneseHolidayName, getDateTextColorClass } from '@/lib/holidays';
 import { useEventLogic } from '../hooks/useEventLogic';
 import { Slot, Status } from '../types';
+import StatusMark from './StatusMark';
 
 type Props = { logic: ReturnType<typeof useEventLogic> };
 
@@ -59,7 +61,7 @@ export default function ResponseTab({ logic }: Props) {
       }
     });
     logic.setAnswers(next);
-    const label = status === 'maru' ? '⭕️' : status === 'sankaku' ? '🔺' : '❌';
+    const label = status === 'maru' ? '◯' : status === 'sankaku' ? '△' : '×';
     logic.showToast(`すべての枠を「${label}」に変更しました`, 'info');
   };
 
@@ -73,7 +75,7 @@ export default function ResponseTab({ logic }: Props) {
   // 選択した曜日を一括変更
   const handleBulkSetByDows = (status: Status) => {
     if (selectedBulkDows.length === 0) {
-      logic.showToast('変更したい曜日をタップして選んでね！', 'info');
+      logic.showToast('変更したい曜日を選択してください', 'info');
       return;
     }
     const next = { ...logic.answers };
@@ -92,7 +94,7 @@ export default function ResponseTab({ logic }: Props) {
     });
     logic.setAnswers(next);
     const dowText = DOW_ITEMS.filter(d => selectedBulkDows.includes(d.val)).map(d => d.label).join('・');
-    const label = status === 'maru' ? '⭕️' : status === 'sankaku' ? '🔺' : '❌';
+    const label = status === 'maru' ? '◯' : status === 'sankaku' ? '△' : '×';
     logic.showToast(`${dowText}曜日の枠（${count}件）を「${label}」に変更しました`, 'info');
   };
 
@@ -109,7 +111,9 @@ export default function ResponseTab({ logic }: Props) {
     <>
       <div className="bg-white dark:bg-gray-900 rounded-b-xl shadow px-6 pb-6 relative">
         <div className="mb-4 pt-3">
-          <label className="block text-base font-extrabold text-gray-800 dark:text-gray-100 mb-1.5">お名前 *</label>
+          <label className="block text-base font-extrabold text-gray-800 dark:text-gray-100 mb-1.5">
+            お名前 <span className="text-red-500">*</span>
+          </label>
           <input
             type="text"
             value={logic.guestName}
@@ -133,9 +137,9 @@ export default function ResponseTab({ logic }: Props) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               onClick={logic.applyWeeklyRoutine}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-purple-50 dark:bg-purple-900/30 hover:bg-purple-100 text-purple-700 dark:text-purple-400 text-sm font-bold rounded-lg border border-purple-200 dark:border-purple-800/50 shadow-sm transition whitespace-nowrap"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm font-bold rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs transition whitespace-nowrap"
             >
-              <CalendarDays size={18} className="shrink-0" /> 設定したシフトを反映
+              <CalendarDays size={18} className="shrink-0 text-blue-600 dark:text-blue-400" /> 設定したシフトを反映
             </button>
             {Object.keys(logic.pastAvailabilities).length > 0 ? (
               <button
@@ -159,7 +163,7 @@ export default function ResponseTab({ logic }: Props) {
             <button
               type="button"
               onClick={() => setIsBulkOpen(!isBulkOpen)}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200 dark:border-blue-800 rounded-md transition"
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200/70 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 rounded-md transition"
             >
               <span>一括変更</span>
               {isBulkOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -174,23 +178,26 @@ export default function ResponseTab({ logic }: Props) {
                   <button
                     type="button"
                     onClick={() => handleBulkSetAll('maru')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-green-50 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-700 rounded-md shadow-xs transition whitespace-nowrap"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition whitespace-nowrap inline-flex items-center justify-center gap-1"
                   >
-                    すべて ⭕️
+                    <span>すべて</span>
+                    <StatusMark status="maru" size={13} />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleBulkSetAll('sankaku')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-orange-50 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-700 rounded-md shadow-xs transition whitespace-nowrap"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition whitespace-nowrap inline-flex items-center justify-center gap-1"
                   >
-                    すべて 🔺
+                    <span>すべて</span>
+                    <StatusMark status="sankaku" size={13} />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleBulkSetAll('batsu')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-red-50 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-700 rounded-md shadow-xs transition whitespace-nowrap"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition whitespace-nowrap inline-flex items-center justify-center gap-1"
                   >
-                    すべて ❌
+                    <span>すべて</span>
+                    <StatusMark status="batsu" size={13} />
                   </button>
                 </div>
               </div>
@@ -201,6 +208,12 @@ export default function ResponseTab({ logic }: Props) {
                   {DOW_ITEMS.map(dow => {
                     const exists = availableDows.has(dow.val);
                     const selected = selectedBulkDows.includes(dow.val);
+                    const dowColor =
+                      dow.val === 0
+                        ? 'text-rose-500 dark:text-rose-400'
+                        : dow.val === 6
+                        ? 'text-blue-600 dark:text-blue-400'
+                        : 'text-gray-700 dark:text-gray-200';
                     return (
                       <button
                         key={dow.val}
@@ -212,7 +225,7 @@ export default function ResponseTab({ logic }: Props) {
                             ? 'bg-gray-100 dark:bg-gray-900 text-gray-300 dark:text-gray-600 border-gray-200 dark:border-gray-800 cursor-not-allowed'
                             : selected
                             ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                            : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-blue-50'
+                            : `bg-white dark:bg-gray-800 ${dowColor} border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700`
                         }`}
                       >
                         {dow.label}
@@ -225,25 +238,28 @@ export default function ResponseTab({ logic }: Props) {
                     type="button"
                     disabled={selectedBulkDows.length === 0}
                     onClick={() => handleBulkSetByDows('maru')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-green-50 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap inline-flex items-center justify-center gap-1"
                   >
-                    選択曜日 ⭕️
+                    <span>選択曜日</span>
+                    <StatusMark status="maru" size={13} />
                   </button>
                   <button
                     type="button"
                     disabled={selectedBulkDows.length === 0}
                     onClick={() => handleBulkSetByDows('sankaku')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-orange-50 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap inline-flex items-center justify-center gap-1"
                   >
-                    選択曜日 🔺
+                    <span>選択曜日</span>
+                    <StatusMark status="sankaku" size={13} />
                   </button>
                   <button
                     type="button"
                     disabled={selectedBulkDows.length === 0}
                     onClick={() => handleBulkSetByDows('batsu')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-red-50 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap inline-flex items-center justify-center gap-1"
                   >
-                    選択曜日 ❌
+                    <span>選択曜日</span>
+                    <StatusMark status="batsu" size={13} />
                   </button>
                 </div>
               </div>
@@ -257,54 +273,59 @@ export default function ResponseTab({ logic }: Props) {
             const allMaru = group.slots.every(s => logic.answers[s.id] === 'maru');
             const allSankaku = group.slots.every(s => logic.answers[s.id] === 'sankaku');
             const allBatsu = group.slots.every(s => logic.answers[s.id] === 'batsu');
+            const dateColorClass = getDateTextColorClass(group.dateKey);
+            const holidayName = getJapaneseHolidayName(group.dateKey);
             return (
             <div key={group.dateKey} className="relative">
               <div className="sticky top-[4.75rem] z-20 -mx-6 px-6 pt-1.5 pb-2 bg-white dark:bg-gray-900 border-b border-b-gray-100 dark:border-b-gray-800 shadow-[0_2px_4px_-2px_rgba(0,0,0,0.06)] flex items-center justify-between gap-2 pointer-events-none will-change-transform">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-sm font-bold text-blue-700 dark:text-blue-400 whitespace-nowrap inline-flex items-center gap-1.5">
-                    <CalendarDays size={14} className="shrink-0" />
+                  <span
+                    title={holidayName || undefined}
+                    className={`text-sm font-bold whitespace-nowrap inline-flex items-center gap-0.5 ${dateColorClass}`}
+                  >
                     <span>{group.label}</span>
+                    {holidayName && <span className="text-[10px] font-extrabold">祝</span>}
                   </span>
                   <span className="text-[11px] font-bold text-gray-400 dark:text-gray-500 whitespace-nowrap">
                     ({group.slots.length})
                   </span>
                 </div>
-                <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-0.5 rounded-md shrink-0 pointer-events-auto">
+                <div className="flex items-center gap-0.5 bg-gray-100/90 dark:bg-gray-800/90 p-0.5 rounded-md shrink-0 pointer-events-auto">
                   <button
                     type="button"
-                    title="この日をすべて⭕️にする"
+                    title="この日をすべて◯にする"
                     onClick={() => handleSetDateGroup(group.slots, 'maru')}
-                    className={`px-2 py-0.5 text-xs rounded transition ${
+                    className={`px-2 py-1 rounded flex items-center justify-center transition ${
                       allMaru
-                        ? 'bg-white dark:bg-gray-700 shadow-xs border border-green-300 dark:border-green-600'
-                        : 'opacity-45 hover:opacity-80'
+                        ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
+                        : 'opacity-30 hover:opacity-70'
                     }`}
                   >
-                    ⭕️
+                    <StatusMark status="maru" size={13} />
                   </button>
                   <button
                     type="button"
-                    title="この日をすべて🔺にする"
+                    title="この日をすべて△にする"
                     onClick={() => handleSetDateGroup(group.slots, 'sankaku')}
-                    className={`px-2 py-0.5 text-xs rounded transition ${
+                    className={`px-2 py-1 rounded flex items-center justify-center transition ${
                       allSankaku
-                        ? 'bg-white dark:bg-gray-700 shadow-xs border border-orange-300 dark:border-orange-600'
-                        : 'opacity-45 hover:opacity-80'
+                        ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
+                        : 'opacity-30 hover:opacity-70'
                     }`}
                   >
-                    🔺
+                    <StatusMark status="sankaku" size={13} />
                   </button>
                   <button
                     type="button"
-                    title="この日をすべて❌にする"
+                    title="この日をすべて×にする"
                     onClick={() => handleSetDateGroup(group.slots, 'batsu')}
-                    className={`px-2 py-0.5 text-xs rounded transition ${
+                    className={`px-2 py-1 rounded flex items-center justify-center transition ${
                       allBatsu
-                        ? 'bg-white dark:bg-gray-700 shadow-xs border border-red-300 dark:border-red-600'
-                        : 'opacity-45 hover:opacity-80'
+                        ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
+                        : 'opacity-30 hover:opacity-70'
                     }`}
                   >
-                    ❌
+                    <StatusMark status="batsu" size={13} />
                   </button>
                 </div>
               </div>
@@ -318,36 +339,39 @@ export default function ResponseTab({ logic }: Props) {
                     <div className="text-sm font-bold text-gray-700 dark:text-gray-200 flex items-center gap-2">
                       {formatSlotTime(slot.start_at, slot.end_at)}
                     </div>
-                    <div className="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-lg sm:w-64 shrink-0 gap-1">
+                    <div className="flex bg-gray-100/90 dark:bg-gray-800/90 p-1 rounded-lg sm:w-64 shrink-0 gap-1">
                       <button
+                        type="button"
                         onClick={() => logic.setAnswers({ ...logic.answers, [slot.id]: 'maru' })}
-                        className={`flex-1 py-1 text-xl rounded-md transition-all ${
+                        className={`flex-1 py-2 rounded-md flex items-center justify-center transition-all ${
                           logic.answers[slot.id] === 'maru'
-                            ? 'bg-white dark:bg-gray-700 shadow border border-green-200 dark:border-green-600 text-green-600'
-                            : 'text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600 opacity-50'
+                            ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
+                            : 'opacity-25 hover:opacity-65'
                         }`}
                       >
-                        ⭕️
+                        <StatusMark status="maru" size={18} />
                       </button>
                       <button
+                        type="button"
                         onClick={() => logic.setAnswers({ ...logic.answers, [slot.id]: 'sankaku' })}
-                        className={`flex-1 py-1 text-xl rounded-md transition-all ${
+                        className={`flex-1 py-2 rounded-md flex items-center justify-center transition-all ${
                           logic.answers[slot.id] === 'sankaku'
-                            ? 'bg-white dark:bg-gray-700 shadow border border-orange-200 dark:border-orange-600 text-orange-500'
-                            : 'text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600 opacity-50'
+                            ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
+                            : 'opacity-25 hover:opacity-65'
                         }`}
                       >
-                        🔺
+                        <StatusMark status="sankaku" size={18} />
                       </button>
                       <button
+                        type="button"
                         onClick={() => logic.setAnswers({ ...logic.answers, [slot.id]: 'batsu' })}
-                        className={`flex-1 py-1 text-xl rounded-md transition-all ${
+                        className={`flex-1 py-2 rounded-md flex items-center justify-center transition-all ${
                           logic.answers[slot.id] === 'batsu'
-                            ? 'bg-white dark:bg-gray-700 shadow border border-red-200 dark:border-red-600 text-red-500'
-                            : 'text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600 opacity-50'
+                            ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
+                            : 'opacity-25 hover:opacity-65'
                         }`}
                       >
-                        ❌
+                        <StatusMark status="batsu" size={18} />
                       </button>
                     </div>
                   </div>
@@ -361,7 +385,7 @@ export default function ResponseTab({ logic }: Props) {
         <button
           onClick={logic.handleSubmit}
           disabled={logic.submitting}
-          className="w-full py-4 bg-green-600 text-white font-bold text-lg rounded-xl shadow-lg hover:bg-green-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full py-4 bg-blue-600 text-white font-bold text-lg rounded-xl shadow-lg hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {logic.submitting ? <Loader2 size={22} className="animate-spin" /> : <CheckCircle2 size={22} />}
           {logic.submitting ? '送信中...' : '回答を送信する'}
@@ -382,7 +406,7 @@ export default function ResponseTab({ logic }: Props) {
             onClick={logic.handleSubmit}
             disabled={logic.submitting}
             tabIndex={logic.showScrollTop ? 0 : -1}
-            className="w-full py-3 px-6 bg-green-600 hover:bg-green-700 text-white font-bold text-base rounded-xl shadow-md transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold text-base rounded-xl shadow-md transition-all disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {logic.submitting ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />}
             {logic.submitting ? '送信中...' : '回答を送信する'}
@@ -390,11 +414,11 @@ export default function ResponseTab({ logic }: Props) {
         </div>
       </div>
 
-      {/* 📅 固定シフト未登録時のコンパクトな案内モーダル */}
+      {/* 固定シフト未登録時のコンパクトな案内モーダル */}
       {logic.isShiftPromptOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border dark:border-gray-700 w-full max-w-xs p-5 text-center animate-fade-in">
-            <div className="w-11 h-11 mx-auto mb-3 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+            <div className="w-11 h-11 mx-auto mb-3 rounded-full bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <CalendarDays size={22} />
             </div>
             <h3 className="text-base font-bold text-gray-800 dark:text-gray-100 mb-1.5">
@@ -419,7 +443,7 @@ export default function ResponseTab({ logic }: Props) {
                   localStorage.setItem('openShiftAccordion', 'true');
                   router.push('/settings');
                 }}
-                className="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition"
+                className="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition"
               >
                 登録する
               </button>

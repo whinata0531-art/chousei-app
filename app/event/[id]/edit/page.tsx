@@ -281,22 +281,22 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
   const generateBulkSlots = () => {
     if (!bulkStartDate || !bulkEndDate || selectedDows.length === 0) {
-      showToast('期間と曜日を指定してね！', 'info');
+      showToast('期間と曜日を指定してください', 'info');
       return;
     }
     if (!bulkIsAllDay && (!bulkStart || !bulkEnd)) {
-      showToast('時間を指定するか、終日にチェックを入れてね！', 'info');
+      showToast('時間を指定するか、終日にチェックを入れてください', 'info');
       return;
     }
     if (!bulkIsAllDay && isInvalidTimeRange(bulkStart, bulkEnd)) {
-      showToast('終了時刻は開始時刻より後（または深夜 00:00〜06:00）に設定してね！', 'error');
+      showToast('終了時刻は開始時刻より後（または深夜 00:00〜06:00）に設定してください', 'error');
       return;
     }
 
     const start = new Date(bulkStartDate);
     const end = new Date(bulkEndDate);
     if (start > end) {
-      showToast('終了日は開始日より後に設定してね！', 'error');
+      showToast('終了日は開始日より後に設定してください', 'error');
       return;
     }
 
@@ -451,7 +451,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       return;
     }
     if (!title.trim() || totalSlotsCount === 0) {
-      showToast('イベント名と少なくとも1つの日程を入力してね！', 'error');
+      showToast('イベント名と少なくとも1つの日程を入力してください', 'error');
       return;
     }
     setSaving(true);
@@ -486,7 +486,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   }
 
   return (
-    <div className="max-w-xl mx-auto p-4 mt-4 space-y-5 pb-36 [overflow-anchor:none]">
+    <div className="max-w-xl mx-auto px-4 space-y-5 pb-36 [overflow-anchor:none]">
       {/* トースト通知 */}
       {toast && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none animate-fade-in">
@@ -504,16 +504,16 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         </div>
       )}
 
-      {/* ヘッダー */}
-      <div className="flex items-center justify-between px-1">
+      {/* 上部追従ナビゲーションバー */}
+      <div className="sticky top-0 z-40 h-14 -mx-4 px-4 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md border-b border-gray-100 dark:border-gray-800/80 flex items-center justify-between">
         <button
           type="button"
           onClick={() => router.back()}
-          className="inline-flex items-center gap-1.5 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-3.5 py-2 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors shadow-sm"
+          className="inline-flex items-center gap-1.5 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-3.5 py-2 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors shadow-sm whitespace-nowrap"
         >
           <ArrowLeft size={16} /> 戻る
         </button>
-        <h1 className="text-xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight inline-flex items-center gap-1.5 whitespace-nowrap">
+        <h1 className="text-lg sm:text-xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight inline-flex items-center gap-1.5 whitespace-nowrap">
           <Edit3 size={18} className="text-blue-600 dark:text-blue-400 shrink-0" />
           <span>イベント編集</span>
         </h1>
@@ -522,8 +522,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
       {/* メイン編集カード（CreateEventTabとデザイン統一） */}
       <div className="bg-white dark:bg-gray-900 rounded-xl shadow-md px-4 sm:px-6 pb-6 relative">
-        {/* 上部の青いアクセントバー（Sticky固定） */}
-        <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 bg-white dark:bg-[#0a0a0a]">
+        {/* 上部の青いアクセントバー（追従ヘッダー直下にSticky固定） */}
+        <div className="sticky top-14 z-30 -mx-4 sm:-mx-6 bg-white dark:bg-[#0a0a0a]">
           <div className="h-3 bg-white dark:bg-gray-900 border-t-4 border-t-blue-500 dark:border-t-blue-500 rounded-t-xl" />
         </div>
 
@@ -532,7 +532,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
           <div className="space-y-4">
             <div>
               <label className="block text-base font-extrabold text-gray-800 dark:text-gray-100 mb-1.5">
-                イベント名 *
+                イベント名 <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -706,7 +706,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
           {/* Sticky見出し＋全クリアボタン */}
           <div>
-            <div className="sticky top-3 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 pt-1 pb-2.5 mb-4 bg-white dark:bg-gray-900 border-b border-b-gray-100 dark:border-b-gray-800 shadow-[0_2px_4px_-2px_rgba(0,0,0,0.06)] flex justify-between items-center gap-2">
+            <div className="sticky top-[4.25rem] z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 pt-1 pb-2.5 mb-4 bg-white dark:bg-gray-900 border-b border-b-gray-100 dark:border-b-gray-800 shadow-[0_2px_4px_-2px_rgba(0,0,0,0.06)] flex justify-between items-center gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <h2 className="font-bold text-base sm:text-lg dark:text-gray-100 whitespace-nowrap">日程の編集</h2>
                 <span className="text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-full whitespace-nowrap">
@@ -956,7 +956,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
               <div className="mt-4 text-center py-8 bg-gray-50 dark:bg-gray-800 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-700">
                 <p className="text-gray-500 dark:text-gray-400 font-bold mb-1">日付がありません</p>
                 <p className="text-xs text-gray-400 dark:text-gray-500 mb-3">
-                  上の「期間と曜日で一括追加」やカレンダーから日程を追加してね
+                  上の「期間と曜日で一括追加」やカレンダーから日程を追加してください
                 </p>
                 <button
                   type="button"

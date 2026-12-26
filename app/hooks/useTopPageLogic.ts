@@ -60,7 +60,15 @@ export function useTopPageLogic() {
   const [bulkIsAllDay, setBulkIsAllDay] = useState(false); 
 
   const [deviceGuestId, setDeviceGuestId] = useState('');
-  const [showScrollTop, setShowScrollTop] = useState(false); 
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
+
+  const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(prev => (prev?.message === message ? null : prev));
+    }, 3200);
+  };
 
   const DOW_LABELS = [
     { label: '日', val: 0 }, { label: '月', val: 1 }, { label: '火', val: 2 },
@@ -265,7 +273,7 @@ export function useTopPageLogic() {
       }));
       newBlocks.sort((a, b) => a.date.localeCompare(b.date));
       setDayBlocks(newBlocks);
-      alert(`「${item.title}」の日程構成をコピーしたよ！`);
+      showToast(`「${item.title}」の日程構成をコピーしました`, 'success');
     }
   };
 
@@ -273,15 +281,25 @@ export function useTopPageLogic() {
   const toggleEveryday = () => { if (selectedDows.length === 7) setSelectedDows([]); else setSelectedDows([0, 1, 2, 3, 4, 5, 6]); };
 
   const generateBulkSlots = () => {
-    if (!bulkStartDate || !bulkEndDate || selectedDows.length === 0) return alert('期間と曜日を指定してね！');
-    if (!bulkIsAllDay && (!bulkStart || !bulkEnd)) return alert('時間を指定するか、終日にチェックを入れてね！');
+    if (!bulkStartDate || !bulkEndDate || selectedDows.length === 0) {
+      showToast('期間と曜日を指定してください', 'info');
+      return;
+    }
+    if (!bulkIsAllDay && (!bulkStart || !bulkEnd)) {
+      showToast('時間を指定するか、終日にチェックを入れてください', 'info');
+      return;
+    }
     if (!bulkIsAllDay && isInvalidTimeRange(bulkStart, bulkEnd)) {
-      return alert('終了時刻は開始時刻より後（または深夜 00:00〜06:00）に設定してね！');
+      showToast('終了時刻は開始時刻より後（または深夜 00:00〜06:00）に設定してください', 'error');
+      return;
     }
     
     const start = new Date(bulkStartDate);
     const end = new Date(bulkEndDate);
-    if (start > end) return alert('終了日は開始日より後に設定してね！');
+    if (start > end) {
+      showToast('終了日は開始日より後に設定してください', 'error');
+      return;
+    }
 
     const interval = parseInt(bulkInterval);
     const newBlocks: DayBlock[] = dayBlocks.map(b => ({ ...b, times: [...b.times] }));
@@ -344,7 +362,10 @@ export function useTopPageLogic() {
       currentDate = addDays(currentDate, 1);
     }
 
-    if (addedCount === 0) return alert('条件に合う日がありませんでした');
+    if (addedCount === 0) {
+      showToast('条件に合う日がありませんでした', 'info');
+      return;
+    }
     newBlocks.sort((a, b) => a.date.localeCompare(b.date));
     setDayBlocks(newBlocks.filter(b => b.date !== format(new Date(), 'yyyy-MM-dd') || b.times.some(t => t.start && t.end) || b.isAllDay));
     setIsBulkOpen(false);
@@ -374,9 +395,13 @@ export function useTopPageLogic() {
     });
 
     if (hasInvalidSlot) {
-      return alert('開始時刻より終了時刻が前になっている枠があります。時刻を確認してね！');
+      showToast('開始時刻より終了時刻が前になっている枠があります。時刻を確認してください', 'error');
+      return;
     }
-    if (!title || flatSlotsToSubmit.length === 0) return alert('タイトルと、少なくとも1つの「有効な時間枠」を入力してね！');
+    if (!title || flatSlotsToSubmit.length === 0) {
+      showToast('タイトルと、少なくとも1つの有効な時間枠を入力してください', 'error');
+      return;
+    }
     setLoading(true);
 
     // 💡 ③ insertの中に `band_name` を追加！！
@@ -391,7 +416,11 @@ export function useTopPageLogic() {
      .select('id')
      .single();
      
-      if (eventError || !eventData) { alert('エラーが発生しました'); setLoading(false); return; }
+      if (eventError || !eventData) {
+        showToast('エラーが発生しました', 'error');
+        setLoading(false);
+        return;
+      }
 
     const slotsToInsert = flatSlotsToSubmit.map(s => ({ event_id: eventData.id, start_at: `${s.startAt}:00+00:00`, end_at: `${s.endAt}:00+00:00` }));
 
@@ -418,7 +447,7 @@ export function useTopPageLogic() {
       }
     }
     const ok = await copyTextToClipboard(url);
-    alert(ok ? '共有用の短縮URLをコピーしました！' : 'URLをコピーしてね！');
+    showToast(ok ? '共有用の短縮URLをコピーしました' : 'URLのコピーに失敗しました', ok ? 'success' : 'error');
   };
 
   const scrollToTop = () => {
@@ -439,7 +468,7 @@ export function useTopPageLogic() {
     createdEventId, loading, hostHistory, mySchedules, fetchingSchedules, recentEvents,
     isBulkOpen, setIsBulkOpen, bulkStartDate, setBulkStartDate, bulkEndDate, setBulkEndDate,
     selectedDows, bulkStart, setBulkStart, bulkEnd, setBulkEnd, bulkInterval, setBulkInterval,
-    bulkIsAllDay, setBulkIsAllDay, showScrollTop, DOW_LABELS,
+    bulkIsAllDay, setBulkIsAllDay, showScrollTop, DOW_LABELS, toast, showToast,
     calendarDays, paddingDays, totalSlotsCount,
     removeRecentEvent, addDayBlock, removeDayBlock, clearAllDayBlocks, updateDayBlockDate,
     toggleDayExpanded, toggleDayAllDay, addTimeSlot, removeTimeSlot, updateTimeSlot,

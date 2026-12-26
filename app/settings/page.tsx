@@ -32,6 +32,7 @@ import {
   isInvalidTimeRange,
 } from '../../lib/utils';
 import GoogleLoginButton from '../components/GoogleLoginButton';
+import StatusMark from '../components/StatusMark';
 
 type Status = 'maru' | 'sankaku' | 'batsu';
 type RoutineSlot = { id: string; isAllDay: boolean; start: string; end: string; status: Status };
@@ -90,13 +91,13 @@ function StatusSegmentPicker({
             key={st}
             type="button"
             onClick={() => onChange(st)}
-            className={`${compact ? 'px-1.5 py-0.5 text-xs sm:text-sm' : 'px-2.5 py-1 text-sm'} rounded-md transition ${
+            className={`${compact ? 'px-2 py-1' : 'px-2.5 py-1.5'} rounded-md flex items-center justify-center transition ${
               isActive
                 ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
                 : 'opacity-25 hover:opacity-65'
             }`}
           >
-            {st === 'maru' ? '⭕️' : st === 'sankaku' ? '🔺' : '❌'}
+            <StatusMark status={st} size={compact ? 13 : 15} />
           </button>
         );
       })}
@@ -353,15 +354,15 @@ export default function SettingsPage() {
 
   const handleBulkAddRoutine = () => {
     if (bulkDows.length === 0) {
-      showToast('追加したい曜日を選んでね！', 'info');
+      showToast('追加したい曜日を選択してください', 'info');
       return;
     }
     if (!bulkIsAllDay && (!bulkStart || !bulkEnd)) {
-      showToast('開始時刻と終了時刻を入力してね！', 'error');
+      showToast('開始時刻と終了時刻を入力してください', 'error');
       return;
     }
     if (!bulkIsAllDay && isInvalidTimeRange(bulkStart, bulkEnd)) {
-      showToast('終了時刻は開始時刻より後（または深夜 00:00〜06:00）にしてね！', 'error');
+      showToast('終了時刻は開始時刻より後（または深夜 00:00〜06:00）にしてください', 'error');
       return;
     }
 
@@ -473,7 +474,7 @@ export default function SettingsPage() {
                   {user.email}
                 </p>
                 <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                  回答画面の「Googleカレンダーから自動反映」で予定が被っている枠を一発で ❌ にでき、スマホを変えても同じアカウントで履歴やシフトを引き継げます。
+                  回答画面の「Googleカレンダーから自動反映」で予定が被っている枠を一発で × にでき、スマホを変えても同じアカウントで履歴やシフトを引き継げます。
                 </p>
                 <button
                   type="button"
@@ -492,7 +493,7 @@ export default function SettingsPage() {
                       <span>空き時間を自動判定</span>
                     </p>
                     <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
-                      Googleカレンダーと照合し、予定が入っている候補枠をワンタップで ❌ にできます（予定内容は保存しません）。
+                      Googleカレンダーと照合し、予定が入っている候補枠をワンタップで × にできます（予定内容は保存しません）。
                     </p>
                   </div>
                   <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700">
@@ -654,8 +655,8 @@ export default function SettingsPage() {
 
           <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed px-0.5">
             {isDetailedMode
-              ? '時間帯ごとに ⭕️・🔺・❌ を使い分けて、回答画面へ一括反映できます。'
-              : '予定がある時間を入れると、回答画面でワンタップで ❌ にできます。'}
+              ? '時間帯ごとに ◯・△・× を使い分けて、回答画面へ一括反映できます。'
+              : '予定がある時間を入れると、回答画面でワンタップで × にできます。'}
           </p>
         </div>
 
@@ -856,7 +857,7 @@ export default function SettingsPage() {
                           .map(d => d.label)
                           .join('・');
                         if (!isDetailedMode) return `${selectedDowText}曜日に追加する`;
-                        const mark = bulkStatus === 'maru' ? '⭕️' : bulkStatus === 'sankaku' ? '🔺' : '❌';
+                        const mark = bulkStatus === 'maru' ? '◯' : bulkStatus === 'sankaku' ? '△' : '×';
                         return `${selectedDowText}曜日に ${mark} で追加する`;
                       })()
                     : '選んだ曜日にまとめて追加'}

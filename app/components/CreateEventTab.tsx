@@ -32,7 +32,7 @@ export default function CreateEventTab({ logic }: Props) {
   const buttonLabel = logic.loading
     ? '作成中...'
     : !logic.title.trim()
-    ? 'イベント名を入力してね'
+    ? 'イベント名を入力'
     : 'イベントを作成する';
   const isReady = Boolean(logic.title.trim()) && logic.totalSlotsCount > 0;
 
@@ -47,7 +47,9 @@ export default function CreateEventTab({ logic }: Props) {
         <div className="space-y-6 pt-3">
         <div className="space-y-4">
           <div>
-            <label className="block text-base font-extrabold text-gray-800 dark:text-gray-100 mb-1.5">イベント名 *</label>
+            <label className="block text-base font-extrabold text-gray-800 dark:text-gray-100 mb-1.5">
+              イベント名 <span className="text-red-500">*</span>
+            </label>
             <input type="text" value={logic.title} onChange={e => logic.setTitle(e.target.value)} className="w-full p-2.5 border dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="例: BNS合同練習" />
           </div>
           <div>

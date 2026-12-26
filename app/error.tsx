@@ -18,7 +18,7 @@ export default function Error({
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 text-center border-t-4 border-red-500 animate-fade-in-up">
+      <div className="max-w-md w-full bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-8 text-center border-t-4 border-red-500 animate-fade-in-up">
         
         <div className="flex justify-center mb-6">
           <div className="bg-red-100 dark:bg-red-900/30 p-4 rounded-full">
