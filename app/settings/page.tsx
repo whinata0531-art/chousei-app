@@ -396,7 +396,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="max-w-xl mx-auto px-4 pb-20 space-y-5 [overflow-anchor:none]">
+    <div className="max-w-xl mx-auto px-4 pb-6 space-y-5 [overflow-anchor:none]">
       {/* トースト通知 */}
       {toast && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none animate-fade-in">
@@ -1000,33 +1000,6 @@ export default function SettingsPage() {
           <ArrowUpRight size={13} />
         </span>
       </Link>
-
-      {/* フッター */}
-      <footer className="pt-2 text-center text-xs text-gray-400 dark:text-gray-500 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-        <Link
-          href="/terms"
-          onClick={() => saveLegalReturnPath()}
-          className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-        >
-          利用規約
-        </Link>
-        <span>·</span>
-        <Link
-          href="/privacy"
-          onClick={() => saveLegalReturnPath()}
-          className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-        >
-          プライバシーポリシー
-        </Link>
-        <span>·</span>
-        <Link
-          href="/contact"
-          onClick={() => saveLegalReturnPath()}
-          className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-        >
-          お問い合わせ
-        </Link>
-      </footer>
     </div>
   );
 }

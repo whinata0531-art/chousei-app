@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Mail, Send, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 import { consumeLegalReturnPath, syncLegalReturnPathFromReferrer } from '@/lib/utils';
@@ -71,7 +70,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-4 mt-4 space-y-5 pb-20">
+    <div className="max-w-2xl mx-auto p-4 mt-4 space-y-5 pb-6">
       <div className="flex items-center justify-between">
         <button
           type="button"
@@ -80,13 +79,6 @@ export default function ContactPage() {
         >
           <ArrowLeft size={16} /> 戻る
         </button>
-        <Link
-          href="/privacy"
-          replace
-          className="text-xs font-bold text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-        >
-          プライバシーポリシーを見る →
-        </Link>
       </div>
 
       <div className="bg-white dark:bg-gray-900 rounded-xl shadow-md border-t-4 border-t-blue-500 p-6 sm:p-8 space-y-6">
