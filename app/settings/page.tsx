@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import Link from 'next/link';
 import {
   CalendarDays,
   ArrowLeft,
@@ -16,8 +15,6 @@ import {
   Clock,
   SlidersHorizontal,
   X,
-  Mail,
-  ArrowUpRight,
   ChevronDown,
   Settings,
   CalendarCheck,
@@ -31,7 +28,6 @@ import {
   hasAnyRoutineSlot,
   syncRoutineToSupabase,
   parseRoutineFromSmartCopyRows,
-  saveLegalReturnPath,
 } from '../../lib/utils';
 import GoogleLoginButton from '../components/GoogleLoginButton';
 
@@ -975,31 +971,6 @@ export default function SettingsPage() {
           </>
         )}
       </section>
-
-      {/* カード3：お問い合わせ */}
-      <Link
-        href="/contact"
-        onClick={() => saveLegalReturnPath()}
-        className="bg-white dark:bg-gray-900 rounded-xl shadow-md px-4 sm:px-5 py-4 border border-gray-100 dark:border-gray-800 hover:border-blue-300 dark:hover:border-blue-700 transition-colors flex items-center justify-between gap-3 group"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300 flex items-center justify-center shrink-0">
-            <Mail size={18} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm sm:text-base font-extrabold text-gray-800 dark:text-gray-100">
-              お問い合わせ・不具合報告
-            </p>
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
-              ご要望・データ削除依頼はこちらから
-            </p>
-          </div>
-        </div>
-        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/15 group-hover:bg-blue-100 dark:group-hover:bg-blue-500/25 px-2.5 py-1 rounded-full transition-colors whitespace-nowrap shrink-0">
-          <span>開く</span>
-          <ArrowUpRight size={13} />
-        </span>
-      </Link>
     </div>
   );
 }
