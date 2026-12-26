@@ -8,7 +8,6 @@ import { getFixedDate, getFixedEndDate, formatSlotTime } from '@/lib/utils';
 import { getJapaneseHolidayName, getDateTextColorClass } from '@/lib/holidays';
 import { useEventLogic } from '../hooks/useEventLogic';
 import { Slot, Status } from '../types';
-import StatusMark from './StatusMark';
 
 type Props = { logic: ReturnType<typeof useEventLogic> };
 
@@ -61,7 +60,7 @@ export default function ResponseTab({ logic }: Props) {
       }
     });
     logic.setAnswers(next);
-    const label = status === 'maru' ? '◯' : status === 'sankaku' ? '△' : '×';
+    const label = status === 'maru' ? '⭕️' : status === 'sankaku' ? '🔺' : '❌';
     logic.showToast(`すべての枠を「${label}」に変更しました`, 'info');
   };
 
@@ -94,7 +93,7 @@ export default function ResponseTab({ logic }: Props) {
     });
     logic.setAnswers(next);
     const dowText = DOW_ITEMS.filter(d => selectedBulkDows.includes(d.val)).map(d => d.label).join('・');
-    const label = status === 'maru' ? '◯' : status === 'sankaku' ? '△' : '×';
+    const label = status === 'maru' ? '⭕️' : status === 'sankaku' ? '🔺' : '❌';
     logic.showToast(`${dowText}曜日の枠（${count}件）を「${label}」に変更しました`, 'info');
   };
 
@@ -178,26 +177,23 @@ export default function ResponseTab({ logic }: Props) {
                   <button
                     type="button"
                     onClick={() => handleBulkSetAll('maru')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition whitespace-nowrap inline-flex items-center justify-center gap-1"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition whitespace-nowrap"
                   >
-                    <span>すべて</span>
-                    <StatusMark status="maru" size={13} />
+                    すべて ⭕️
                   </button>
                   <button
                     type="button"
                     onClick={() => handleBulkSetAll('sankaku')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition whitespace-nowrap inline-flex items-center justify-center gap-1"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition whitespace-nowrap"
                   >
-                    <span>すべて</span>
-                    <StatusMark status="sankaku" size={13} />
+                    すべて 🔺
                   </button>
                   <button
                     type="button"
                     onClick={() => handleBulkSetAll('batsu')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition whitespace-nowrap inline-flex items-center justify-center gap-1"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition whitespace-nowrap"
                   >
-                    <span>すべて</span>
-                    <StatusMark status="batsu" size={13} />
+                    すべて ❌
                   </button>
                 </div>
               </div>
@@ -238,28 +234,25 @@ export default function ResponseTab({ logic }: Props) {
                     type="button"
                     disabled={selectedBulkDows.length === 0}
                     onClick={() => handleBulkSetByDows('maru')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap inline-flex items-center justify-center gap-1"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                   >
-                    <span>選択曜日</span>
-                    <StatusMark status="maru" size={13} />
+                    選択曜日 ⭕️
                   </button>
                   <button
                     type="button"
                     disabled={selectedBulkDows.length === 0}
                     onClick={() => handleBulkSetByDows('sankaku')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap inline-flex items-center justify-center gap-1"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                   >
-                    <span>選択曜日</span>
-                    <StatusMark status="sankaku" size={13} />
+                    選択曜日 🔺
                   </button>
                   <button
                     type="button"
                     disabled={selectedBulkDows.length === 0}
                     onClick={() => handleBulkSetByDows('batsu')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap inline-flex items-center justify-center gap-1"
+                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                   >
-                    <span>選択曜日</span>
-                    <StatusMark status="batsu" size={13} />
+                    選択曜日 ❌
                   </button>
                 </div>
               </div>
@@ -293,39 +286,39 @@ export default function ResponseTab({ logic }: Props) {
                 <div className="flex items-center gap-0.5 bg-gray-100/90 dark:bg-gray-800/90 p-0.5 rounded-md shrink-0 pointer-events-auto">
                   <button
                     type="button"
-                    title="この日をすべて◯にする"
+                    title="この日をすべて⭕️にする"
                     onClick={() => handleSetDateGroup(group.slots, 'maru')}
-                    className={`px-2 py-1 rounded flex items-center justify-center transition ${
+                    className={`px-2 py-0.5 text-xs rounded transition ${
                       allMaru
                         ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
-                        : 'opacity-30 hover:opacity-70'
+                        : 'opacity-45 hover:opacity-80'
                     }`}
                   >
-                    <StatusMark status="maru" size={13} />
+                    ⭕️
                   </button>
                   <button
                     type="button"
-                    title="この日をすべて△にする"
+                    title="この日をすべて🔺にする"
                     onClick={() => handleSetDateGroup(group.slots, 'sankaku')}
-                    className={`px-2 py-1 rounded flex items-center justify-center transition ${
+                    className={`px-2 py-0.5 text-xs rounded transition ${
                       allSankaku
                         ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
-                        : 'opacity-30 hover:opacity-70'
+                        : 'opacity-45 hover:opacity-80'
                     }`}
                   >
-                    <StatusMark status="sankaku" size={13} />
+                    🔺
                   </button>
                   <button
                     type="button"
-                    title="この日をすべて×にする"
+                    title="この日をすべて❌にする"
                     onClick={() => handleSetDateGroup(group.slots, 'batsu')}
-                    className={`px-2 py-1 rounded flex items-center justify-center transition ${
+                    className={`px-2 py-0.5 text-xs rounded transition ${
                       allBatsu
                         ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
-                        : 'opacity-30 hover:opacity-70'
+                        : 'opacity-45 hover:opacity-80'
                     }`}
                   >
-                    <StatusMark status="batsu" size={13} />
+                    ❌
                   </button>
                 </div>
               </div>
@@ -343,35 +336,35 @@ export default function ResponseTab({ logic }: Props) {
                       <button
                         type="button"
                         onClick={() => logic.setAnswers({ ...logic.answers, [slot.id]: 'maru' })}
-                        className={`flex-1 py-2 rounded-md flex items-center justify-center transition-all ${
+                        className={`flex-1 py-1 text-xl rounded-md transition-all ${
                           logic.answers[slot.id] === 'maru'
                             ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
-                            : 'opacity-25 hover:opacity-65'
+                            : 'opacity-40 hover:opacity-75'
                         }`}
                       >
-                        <StatusMark status="maru" size={18} />
+                        ⭕️
                       </button>
                       <button
                         type="button"
                         onClick={() => logic.setAnswers({ ...logic.answers, [slot.id]: 'sankaku' })}
-                        className={`flex-1 py-2 rounded-md flex items-center justify-center transition-all ${
+                        className={`flex-1 py-1 text-xl rounded-md transition-all ${
                           logic.answers[slot.id] === 'sankaku'
                             ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
-                            : 'opacity-25 hover:opacity-65'
+                            : 'opacity-40 hover:opacity-75'
                         }`}
                       >
-                        <StatusMark status="sankaku" size={18} />
+                        🔺
                       </button>
                       <button
                         type="button"
                         onClick={() => logic.setAnswers({ ...logic.answers, [slot.id]: 'batsu' })}
-                        className={`flex-1 py-2 rounded-md flex items-center justify-center transition-all ${
+                        className={`flex-1 py-1 text-xl rounded-md transition-all ${
                           logic.answers[slot.id] === 'batsu'
                             ? 'bg-white dark:bg-gray-700 shadow-xs opacity-100'
-                            : 'opacity-25 hover:opacity-65'
+                            : 'opacity-40 hover:opacity-75'
                         }`}
                       >
-                        <StatusMark status="batsu" size={18} />
+                        ❌
                       </button>
                     </div>
                   </div>

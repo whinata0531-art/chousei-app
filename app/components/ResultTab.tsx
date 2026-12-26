@@ -6,18 +6,12 @@ import { ChevronDown, ChevronRight, Share2, Copy, Check, X, CheckSquare, Square,
 import { getFixedDate, getFixedEndDate, formatSlotTime } from '@/lib/utils';
 import { getJapaneseHolidayName, getDateTextColorClass } from '@/lib/holidays';
 import { useEventLogic } from '../hooks/useEventLogic';
-import { AggregatedSlot, Status } from '../types';
-import StatusMark from './StatusMark';
+import { AggregatedSlot } from '../types';
 
 type Props = { logic: ReturnType<typeof useEventLogic> };
 
 export default function ResultTab({ logic }: Props) {
-  const renderStatusIcon = (s: string) =>
-    s === 'maru' || s === 'sankaku' || s === 'batsu' ? (
-      <StatusMark status={s as Status} size={17} />
-    ) : (
-      <span className="text-gray-400 text-sm">-</span>
-    );
+  const getStatusIcon = (s: string) => s === 'maru' ? '⭕️' : s === 'sankaku' ? '🔺' : s === 'batsu' ? '❌' : '-';
 
   // 📤 候補日程の共有モード・モーダル用の状態
   const { isShareSelectMode, setIsShareSelectMode } = logic;
@@ -212,10 +206,7 @@ export default function ResultTab({ logic }: Props) {
                   </div>
                   <div className="flex items-center gap-2 sm:border-l dark:border-gray-600 sm:pl-4">
                     <input type="checkbox" id="hideBatsu" checked={logic.hideBatsu} onChange={e => logic.setHideBatsu(e.target.checked)} className="w-4 h-4" />
-                    <label htmlFor="hideBatsu" className="inline-flex items-center gap-1 text-sm font-medium dark:text-gray-300 cursor-pointer">
-                      <StatusMark status="batsu" size={13} />
-                      <span>を除外</span>
-                    </label>
+                    <label htmlFor="hideBatsu" className="text-sm font-medium dark:text-gray-300 cursor-pointer">❌を除外</label>
                   </div>
                 </div>
 
@@ -338,18 +329,9 @@ export default function ResultTab({ logic }: Props) {
       
                       {/* 左側：◯△×の集計 */}
                       <div className="flex gap-4 text-center shrink-0 pt-1">
-                        <div className="flex flex-col items-center">
-                          <StatusMark status="maru" size={14} />
-                          <div className="font-bold text-emerald-600 dark:text-emerald-400 text-xl leading-none mt-1.5">{slot.maru}</div>
-                        </div>
-                        <div className="flex flex-col items-center">
-                          <StatusMark status="sankaku" size={14} />
-                          <div className="font-bold text-amber-500 dark:text-amber-400 text-xl leading-none mt-1.5">{slot.sankaku}</div>
-                        </div>
-                        <div className="flex flex-col items-center">
-                          <StatusMark status="batsu" size={14} />
-                          <div className="font-bold text-rose-500 dark:text-rose-400 text-xl leading-none mt-1.5">{slot.batsu}</div>
-                        </div>
+                        <div><div className="text-[12px] text-gray-500 font-medium">⭕️</div><div className="font-bold text-green-600 dark:text-green-400 text-xl leading-none mt-1">{slot.maru}</div></div>
+                        <div><div className="text-[12px] text-gray-500 font-medium">🔺</div><div className="font-bold text-orange-500 dark:text-orange-400 text-xl leading-none mt-1">{slot.sankaku}</div></div>
+                        <div><div className="text-[12px] text-gray-500 font-medium">❌</div><div className="font-bold text-red-500 dark:text-red-400 text-xl leading-none mt-1">{slot.batsu}</div></div>
                       </div>
 
                       {/* 右側：名前バッジ（右詰めで配置し、人数が多い場合は折り返す） */}
@@ -428,11 +410,7 @@ export default function ResultTab({ logic }: Props) {
                           tier === 2 ? 'bg-amber-50/50 dark:bg-amber-900/15' : 'dark:bg-gray-800';
                           
                         return (
-                          <td key={slot.id} className={`p-3 border-b dark:border-gray-700 text-center ${cellClass}`}>
-                            <span className="inline-flex items-center justify-center">
-                              {renderStatusIcon(row.answers[slot.id])}
-                            </span>
-                          </td>
+                          <td key={slot.id} className={`p-3 border-b dark:border-gray-700 text-center text-xl ${cellClass}`}>{getStatusIcon(row.answers[slot.id])}</td>
                         );
                       })}
                     </tr>
