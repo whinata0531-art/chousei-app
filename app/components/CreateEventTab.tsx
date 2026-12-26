@@ -165,7 +165,7 @@ export default function CreateEventTab({ logic }: Props) {
                   )}
                 </div>
               )}
-              <button type="button" onClick={logic.generateBulkSlots} className="w-full py-3 bg-blue-600 text-white font-bold rounded-lg shadow-sm hover:bg-blue-700 transition">条件に合う枠を一気に追加する</button>
+              <button type="button" onClick={logic.generateBulkSlots} className="w-full py-2.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-500/30 text-sm font-bold rounded-lg transition">条件に合う枠を一気に追加する</button>
             </div>
           )}
         </div>
@@ -381,7 +381,7 @@ export default function CreateEventTab({ logic }: Props) {
               isReady
                 ? 'bg-blue-600 hover:bg-blue-700 text-white'
                 : !logic.title.trim()
-                ? 'bg-gray-900 hover:bg-gray-800 dark:bg-gray-100 dark:hover:bg-white text-white dark:text-gray-900'
+                ? 'bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
                 : 'bg-gray-300 dark:bg-gray-700 text-gray-500 cursor-not-allowed'
             }`}
           >

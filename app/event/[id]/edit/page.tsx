@@ -696,7 +696,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                 <button
                   type="button"
                   onClick={generateBulkSlots}
-                  className="w-full py-3 bg-blue-600 text-white font-bold rounded-lg shadow-sm hover:bg-blue-700 transition"
+                  className="w-full py-2.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-500/30 text-sm font-bold rounded-lg transition"
                 >
                   条件に合う枠を一気に追加する
                 </button>
