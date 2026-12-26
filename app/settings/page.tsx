@@ -28,6 +28,8 @@ import {
   hasAnyRoutineSlot,
   syncRoutineToSupabase,
   parseRoutineFromSmartCopyRows,
+  isOvernightTimeRange,
+  isInvalidTimeRange,
 } from '../../lib/utils';
 import GoogleLoginButton from '../components/GoogleLoginButton';
 
@@ -356,6 +358,10 @@ export default function SettingsPage() {
     }
     if (!bulkIsAllDay && (!bulkStart || !bulkEnd)) {
       showToast('開始時刻と終了時刻を入力してね！', 'error');
+      return;
+    }
+    if (!bulkIsAllDay && isInvalidTimeRange(bulkStart, bulkEnd)) {
+      showToast('終了時刻は開始時刻より後（または深夜 00:00〜06:00）にしてね！', 'error');
       return;
     }
 
@@ -742,20 +748,38 @@ export default function SettingsPage() {
                   </div>
 
                   {!bulkIsAllDay && (
-                    <div className="flex items-center justify-between bg-white dark:bg-gray-900 px-3 h-9 rounded-lg border border-gray-200 dark:border-gray-700">
-                      <input
-                        type="time"
-                        value={bulkStart}
-                        onChange={e => setBulkStart(e.target.value)}
-                        className="bg-transparent dark:text-gray-100 text-xs sm:text-sm font-semibold flex-1 min-w-0 outline-none text-center"
-                      />
-                      <span className="text-gray-400 text-xs px-1 shrink-0">〜</span>
-                      <input
-                        type="time"
-                        value={bulkEnd}
-                        onChange={e => setBulkEnd(e.target.value)}
-                        className="bg-transparent dark:text-gray-100 text-xs sm:text-sm font-semibold flex-1 min-w-0 outline-none text-center"
-                      />
+                    <div className="space-y-1">
+                      <div
+                        className={`flex items-center justify-between bg-white dark:bg-gray-900 px-3 h-9 rounded-lg border ${
+                          isInvalidTimeRange(bulkStart, bulkEnd)
+                            ? 'border-red-300 dark:border-red-700'
+                            : 'border-gray-200 dark:border-gray-700'
+                        }`}
+                      >
+                        <input
+                          type="time"
+                          value={bulkStart}
+                          onChange={e => setBulkStart(e.target.value)}
+                          className="bg-transparent dark:text-gray-100 text-xs sm:text-sm font-semibold flex-1 min-w-0 outline-none text-center"
+                        />
+                        <span className="text-gray-400 text-xs px-1 shrink-0">〜</span>
+                        {isOvernightTimeRange(bulkStart, bulkEnd) && (
+                          <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 pr-1 shrink-0 whitespace-nowrap">
+                            {bulkEnd === '00:00' ? '24時' : '翌'}
+                          </span>
+                        )}
+                        <input
+                          type="time"
+                          value={bulkEnd}
+                          onChange={e => setBulkEnd(e.target.value)}
+                          className="bg-transparent dark:text-gray-100 text-xs sm:text-sm font-semibold flex-1 min-w-0 outline-none text-center"
+                        />
+                      </div>
+                      {isInvalidTimeRange(bulkStart, bulkEnd) && (
+                        <p className="text-[10px] font-bold text-red-600 dark:text-red-400 px-0.5">
+                          ※終了時刻は開始時刻より後（または深夜 00:00〜06:00）にしてください
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
@@ -783,7 +807,13 @@ export default function SettingsPage() {
                       終日（0:00 〜 23:59）
                     </div>
                   ) : (
-                    <div className="flex-1 min-w-0 flex items-center justify-between bg-white dark:bg-gray-900 px-2.5 h-9 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <div
+                      className={`flex-1 min-w-0 flex items-center justify-between bg-white dark:bg-gray-900 px-2.5 h-9 rounded-lg border ${
+                        isInvalidTimeRange(bulkStart, bulkEnd)
+                          ? 'border-red-300 dark:border-red-700'
+                          : 'border-gray-200 dark:border-gray-700'
+                      }`}
+                    >
                       <input
                         type="time"
                         value={bulkStart}
@@ -791,6 +821,11 @@ export default function SettingsPage() {
                         className="bg-transparent dark:text-gray-100 text-xs sm:text-sm font-semibold flex-1 min-w-0 outline-none text-center"
                       />
                       <span className="text-gray-400 text-xs px-1 shrink-0">〜</span>
+                      {isOvernightTimeRange(bulkStart, bulkEnd) && (
+                        <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 pr-1 shrink-0 whitespace-nowrap">
+                          {bulkEnd === '00:00' ? '24時' : '翌'}
+                        </span>
+                      )}
                       <input
                         type="time"
                         value={bulkEnd}
@@ -800,6 +835,11 @@ export default function SettingsPage() {
                     </div>
                   )}
                 </div>
+              )}
+              {!isDetailedMode && !bulkIsAllDay && isInvalidTimeRange(bulkStart, bulkEnd) && (
+                <p className="text-[10px] font-bold text-red-600 dark:text-red-400 px-0.5 -mt-1">
+                  ※終了時刻は開始時刻より後（または深夜 00:00〜06:00）にしてください
+                </p>
               )}
 
               {/* 4段目: 追加ボタン */}
@@ -907,46 +947,64 @@ export default function SettingsPage() {
                 {/* 2段目: 個別時間枠リスト（色付き枠線を排し、静かなニュートラルで統一） */}
                 {!allDay && hasSlots && (
                   <div className={`mt-2.5 space-y-2 ${isDetailedMode ? 'sm:pl-9' : 'pl-9'}`}>
-                    {dowSlots.map(slot => (
-                      <div key={slot.id} className="flex items-center justify-between gap-1.5">
-                        <div
-                          className={`flex-1 min-w-0 flex items-center justify-between border border-gray-200/80 dark:border-gray-700/70 bg-gray-50/90 dark:bg-gray-800/60 rounded-lg transition focus-within:border-blue-400 dark:focus-within:border-blue-500/70 focus-within:bg-white dark:focus-within:bg-gray-800 ${
-                            isDetailedMode ? 'px-1.5 py-1' : 'px-3 py-1.5'
-                          }`}
-                        >
-                          <input
-                            type="time"
-                            value={slot.start}
-                            onChange={e => updateSlot(dow.val, slot.id, 'start', e.target.value)}
-                            className="bg-transparent text-gray-800 dark:text-gray-100 text-xs sm:text-sm font-semibold min-w-0 flex-1 outline-none text-center"
-                          />
-                          <span className="text-gray-400 dark:text-gray-500 text-xs px-0.5 shrink-0">〜</span>
-                          <input
-                            type="time"
-                            value={slot.end}
-                            onChange={e => updateSlot(dow.val, slot.id, 'end', e.target.value)}
-                            className="bg-transparent text-gray-800 dark:text-gray-100 text-xs sm:text-sm font-semibold min-w-0 flex-1 outline-none text-center"
-                          />
+                    {dowSlots.map(slot => {
+                      const isOvernight = isOvernightTimeRange(slot.start, slot.end);
+                      const isInvalid = isInvalidTimeRange(slot.start, slot.end);
+                      return (
+                        <div key={slot.id} className="space-y-1">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <div
+                              className={`flex-1 min-w-0 flex items-center justify-between border rounded-lg transition focus-within:bg-white dark:focus-within:bg-gray-800 ${
+                                isInvalid
+                                  ? 'border-red-300 dark:border-red-700 bg-red-50/40 dark:bg-red-900/10 focus-within:border-red-400'
+                                  : 'border-gray-200/80 dark:border-gray-700/70 bg-gray-50/90 dark:bg-gray-800/60 focus-within:border-blue-400 dark:focus-within:border-blue-500/70'
+                              } ${isDetailedMode ? 'px-1.5 py-1' : 'px-3 py-1.5'}`}
+                            >
+                              <input
+                                type="time"
+                                value={slot.start}
+                                onChange={e => updateSlot(dow.val, slot.id, 'start', e.target.value)}
+                                className="bg-transparent text-gray-800 dark:text-gray-100 text-xs sm:text-sm font-semibold min-w-0 flex-1 outline-none text-center"
+                              />
+                              <span className="text-gray-400 dark:text-gray-500 text-xs px-0.5 shrink-0">〜</span>
+                              {isOvernight && (
+                                <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 pr-0.5 shrink-0 whitespace-nowrap">
+                                  {slot.end === '00:00' ? '24時' : '翌'}
+                                </span>
+                              )}
+                              <input
+                                type="time"
+                                value={slot.end}
+                                onChange={e => updateSlot(dow.val, slot.id, 'end', e.target.value)}
+                                className="bg-transparent text-gray-800 dark:text-gray-100 text-xs sm:text-sm font-semibold min-w-0 flex-1 outline-none text-center"
+                              />
+                            </div>
+
+                            {isDetailedMode && (
+                              <StatusSegmentPicker
+                                value={slot.status}
+                                onChange={st => updateSlot(dow.val, slot.id, 'status', st)}
+                                compact
+                              />
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => removeSlot(dow.val, slot.id)}
+                              className="text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 p-1 rounded-md hover:bg-red-50 dark:hover:bg-red-500/10 transition shrink-0"
+                              title="枠を削除"
+                            >
+                              <X size={15} />
+                            </button>
+                          </div>
+                          {isInvalid && (
+                            <p className="text-[10px] font-bold text-red-600 dark:text-red-400 pl-1">
+                              ※終了時刻が開始時刻より前になっています
+                            </p>
+                          )}
                         </div>
-
-                        {isDetailedMode && (
-                          <StatusSegmentPicker
-                            value={slot.status}
-                            onChange={st => updateSlot(dow.val, slot.id, 'status', st)}
-                            compact
-                          />
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => removeSlot(dow.val, slot.id)}
-                          className="text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 p-1 rounded-md hover:bg-red-50 dark:hover:bg-red-500/10 transition shrink-0"
-                          title="枠を削除"
-                        >
-                          <X size={15} />
-                        </button>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>

@@ -1,6 +1,6 @@
 // lib/utils.ts
 
-import { format } from 'date-fns';
+import { addDays, format } from 'date-fns';
 // 💡 locale/ja が使われていない場合は消してもOKだけど、念のため入れておく！
 import { ja } from 'date-fns/locale'; 
 
@@ -9,11 +9,65 @@ export const getFixedDate = (dbDateStr: string) => {
   return new Date(dbDateStr.substring(0, 16));
 };
 
-// 💡 開始時間と終了時間から「12:00 〜 14:00」や「終日」の文字列を作る関数
+// 深夜枠として翌日終了扱いにする上限時刻（00:00〜06:00）
+const HHMM_REGEX = /^\d{2}:\d{2}$/;
+const OVERNIGHT_END_MAX = '06:00';
+
+// 開始時刻より終了時刻が前で、かつ終了が 00:00〜06:00 なら深夜の日跨ぎ枠と判定する
+export const isOvernightTimeRange = (startTime: string, endTime: string): boolean => {
+  if (!HHMM_REGEX.test(startTime) || !HHMM_REGEX.test(endTime)) return false;
+  return endTime < startTime && endTime <= OVERNIGHT_END_MAX;
+};
+
+// 深夜枠でもないのに終了時刻が開始時刻以下になっている誤入力を判定する
+export const isInvalidTimeRange = (startTime: string, endTime: string): boolean => {
+  if (!HHMM_REGEX.test(startTime) || !HHMM_REGEX.test(endTime)) return false;
+  return endTime <= startTime && !isOvernightTimeRange(startTime, endTime);
+};
+
+// 日付と開始・終了時刻から DB 保存用の ISO 風日時ペアを組み立てる（深夜枠は終了日を翌日にする）
+export const buildSlotDateRange = (
+  dateStr: string,
+  startTime: string,
+  endTime: string
+): { startAt: string; endAt: string } => {
+  if (isOvernightTimeRange(startTime, endTime)) {
+    const nextDateStr = format(addDays(new Date(`${dateStr}T00:00:00`), 1), 'yyyy-MM-dd');
+    return { startAt: `${dateStr}T${startTime}`, endAt: `${nextDateStr}T${endTime}` };
+  }
+  return { startAt: `${dateStr}T${startTime}`, endAt: `${dateStr}T${endTime}` };
+};
+
+// 終了時刻を正しい Date に変換する（既存 DB の「23:00〜同日00:00」等の逆転データも後方互換で翌日補正）
+export const getFixedEndDate = (startStr: string, endStr: string): Date => {
+  const sDate = getFixedDate(startStr);
+  const eDate = getFixedDate(endStr);
+  const eTime = format(eDate, 'HH:mm');
+  if (eDate.getTime() <= sDate.getTime() && eTime <= OVERNIGHT_END_MAX) {
+    return addDays(eDate, 1);
+  }
+  return eDate;
+};
+
+// 編集画面の差分比較など、既存データと新データを同じ基準で突き合わせるための正規化キー
+export const getNormalizedSlotKey = (startStr: string, endStr: string): string => {
+  const s = getFixedDate(startStr);
+  const e = getFixedEndDate(startStr, endStr);
+  return `${format(s, "yyyy-MM-dd'T'HH:mm")}_${format(e, "yyyy-MM-dd'T'HH:mm")}`;
+};
+
+// 開始時間と終了時間から「12:00 〜 14:00」「23:00 〜 24:00」「23:00 〜 翌01:00」「終日」の文字列を作る関数
 export const formatSlotTime = (startStr: string, endStr: string) => {
-  const sTime = format(getFixedDate(startStr), 'HH:mm');
-  const eTime = format(getFixedDate(endStr), 'HH:mm');
-  if (sTime === '00:00' && eTime === '23:59') return '終日';
+  const sDate = getFixedDate(startStr);
+  const eDate = getFixedEndDate(startStr, endStr);
+  const sTime = format(sDate, 'HH:mm');
+  const eTime = format(eDate, 'HH:mm');
+  const isNextDay = format(eDate, 'yyyy-MM-dd') !== format(sDate, 'yyyy-MM-dd');
+  if (!isNextDay && sTime === '00:00' && eTime === '23:59') return '終日';
+  if (isNextDay) {
+    if (eTime === '00:00') return `${sTime} 〜 24:00`;
+    return `${sTime} 〜 翌${eTime}`;
+  }
   return `${sTime} 〜 ${eTime}`;
 };
 

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import { ChevronDown, ChevronRight, Share2, Copy, Check, X, CheckSquare, Square, Send, BarChart3, Users, Star } from 'lucide-react';
-import { getFixedDate, formatSlotTime } from '@/lib/utils';
+import { getFixedDate, getFixedEndDate, formatSlotTime } from '@/lib/utils';
 import { useEventLogic } from '../hooks/useEventLogic';
 import { AggregatedSlot } from '../types';
 
@@ -19,18 +19,23 @@ export default function ResultTab({ logic }: Props) {
   const [shareText, setShareText] = useState('');
   const [copied, setCopied] = useState(false);
 
-  // 共有用の時間フォーマット（例: "20-22", "19:30-21:30", "終日"）
+  // 共有用の時間フォーマット（例: "20-22", "19:30-21:30", "23-24", "23-翌1", "終日"）
   const formatShareTime = (startStr: string, endStr: string) => {
     const sDate = getFixedDate(startStr);
-    const eDate = getFixedDate(endStr);
+    const eDate = getFixedEndDate(startStr, endStr);
     const sFull = format(sDate, 'HH:mm');
     const eFull = format(eDate, 'HH:mm');
-    if (sFull === '00:00' && eFull === '23:59') return '終日';
+    const isNextDay = format(eDate, 'yyyy-MM-dd') !== format(sDate, 'yyyy-MM-dd');
+    if (!isNextDay && sFull === '00:00' && eFull === '23:59') return '終日';
 
     const fmtHourMin = (d: Date) => {
       const m = d.getMinutes();
       return m === 0 ? `${d.getHours()}` : `${d.getHours()}:${String(m).padStart(2, '0')}`;
     };
+    if (isNextDay) {
+      if (eFull === '00:00') return `${fmtHourMin(sDate)}-24`;
+      return `${fmtHourMin(sDate)}-翌${fmtHourMin(eDate)}`;
+    }
     return `${fmtHourMin(sDate)}-${fmtHourMin(eDate)}`;
   };
 

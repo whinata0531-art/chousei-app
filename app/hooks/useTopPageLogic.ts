@@ -3,7 +3,14 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { addMinutes, format, addDays, startOfMonth, endOfMonth, eachDayOfInterval, subMonths, addMonths, isSameDay } from 'date-fns';
-import { getFixedDate, generateId, copyTextToClipboard } from '@/lib/utils';
+import {
+  getFixedDate,
+  generateId,
+  copyTextToClipboard,
+  buildSlotDateRange,
+  isOvernightTimeRange,
+  isInvalidTimeRange,
+} from '@/lib/utils';
 
 // 💡 型定義（一旦ここにまとめておくね！）
 export type HistoryItem = { title: string; slots: { startAt: string; endAt: string }[] };
@@ -244,7 +251,8 @@ export function useTopPageLogic() {
         const date = s.startAt.split('T')[0];
         const start = s.startAt.split('T')[1].substring(0, 5);
         const end = s.endAt.split('T')[1].substring(0, 5);
-        const isAllDay = start === '00:00' && end === '23:59';
+        const isAllDay =
+          s.startAt.split('T')[0] === s.endAt.split('T')[0] && start === '00:00' && end === '23:59';
         
         if (!grouped[date]) grouped[date] = { isAllDay: false, times: [] };
         if (isAllDay) grouped[date].isAllDay = true;
@@ -267,50 +275,76 @@ export function useTopPageLogic() {
   const generateBulkSlots = () => {
     if (!bulkStartDate || !bulkEndDate || selectedDows.length === 0) return alert('期間と曜日を指定してね！');
     if (!bulkIsAllDay && (!bulkStart || !bulkEnd)) return alert('時間を指定するか、終日にチェックを入れてね！');
+    if (!bulkIsAllDay && isInvalidTimeRange(bulkStart, bulkEnd)) {
+      return alert('終了時刻は開始時刻より後（または深夜 00:00〜06:00）に設定してね！');
+    }
     
     const start = new Date(bulkStartDate);
     const end = new Date(bulkEndDate);
     if (start > end) return alert('終了日は開始日より後に設定してね！');
 
     const interval = parseInt(bulkInterval);
-    const newBlocks: DayBlock[] = [...dayBlocks];
+    const newBlocks: DayBlock[] = dayBlocks.map(b => ({ ...b, times: [...b.times] }));
+    let addedCount = 0;
+
+    const appendTimesToDate = (targetDateStr: string, timesToAdd: TimeSlot[]) => {
+      if (timesToAdd.length === 0) return;
+      const existingBlock = newBlocks.find(b => b.date === targetDateStr);
+      if (existingBlock) {
+        const validExistingTimes = existingBlock.times.filter(t => t.start && t.end);
+        existingBlock.times = [...validExistingTimes, ...timesToAdd];
+        existingBlock.isAllDay = false;
+      } else {
+        const mem = dayMemory[targetDateStr];
+        const baseTimes = mem ? mem.times.filter(t => t.start && t.end) : [];
+        newBlocks.push({
+          id: generateId(),
+          date: targetDateStr,
+          isAllDay: false,
+          isExpanded: true,
+          times: [...baseTimes, ...timesToAdd],
+        });
+      }
+      addedCount += timesToAdd.length;
+    };
 
     let currentDate = start;
     while (currentDate <= end) {
       if (selectedDows.includes(currentDate.getDay())) {
         const dateStr = format(currentDate, 'yyyy-MM-dd');
-        const existingBlock = newBlocks.find(b => b.date === dateStr);
 
         if (bulkIsAllDay) {
+          const existingBlock = newBlocks.find(b => b.date === dateStr);
           if (existingBlock) { existingBlock.isAllDay = true; } 
           else { newBlocks.push({ id: generateId(), date: dateStr, isAllDay: true, isExpanded: true, times: [{ id: generateId(), start: '', end: '' }] }); }
+          addedCount++;
         } else {
-          const generatedTimes: TimeSlot[] = [];
+          const groupedTimes = new Map<string, TimeSlot[]>();
           const dayStart = new Date(`${dateStr}T${bulkStart}`);
-          const dayEnd = new Date(`${dateStr}T${bulkEnd}`);
+          let dayEnd = new Date(`${dateStr}T${bulkEnd}`);
+          if (isOvernightTimeRange(bulkStart, bulkEnd)) {
+            dayEnd = addDays(dayEnd, 1);
+          }
           let currentSlot = dayStart;
           while (currentSlot < dayEnd) {
             const nextSlot = addMinutes(currentSlot, interval);
             if (nextSlot > dayEnd) break;
-            generatedTimes.push({ id: generateId(), start: format(currentSlot, "HH:mm"), end: format(nextSlot, "HH:mm") });
+            const slotDateStr = format(currentSlot, 'yyyy-MM-dd');
+            if (!groupedTimes.has(slotDateStr)) groupedTimes.set(slotDateStr, []);
+            groupedTimes.get(slotDateStr)!.push({
+              id: generateId(),
+              start: format(currentSlot, 'HH:mm'),
+              end: format(nextSlot, 'HH:mm'),
+            });
             currentSlot = nextSlot;
           }
-
-          if (existingBlock) {
-             const validExistingTimes = existingBlock.times.filter(t => t.start && t.end);
-             existingBlock.times = [...validExistingTimes, ...generatedTimes];
-             existingBlock.isAllDay = false; 
-          } else {
-             const mem = dayMemory[dateStr];
-             const baseTimes = mem ? mem.times.filter(t => t.start && t.end) : [];
-             newBlocks.push({ id: generateId(), date: dateStr, isAllDay: false, isExpanded: true, times: [...baseTimes, ...generatedTimes] });
-          }
+          groupedTimes.forEach((timesToAdd, slotDateStr) => appendTimesToDate(slotDateStr, timesToAdd));
         }
       }
       currentDate = addDays(currentDate, 1);
     }
 
-    if (newBlocks.length === dayBlocks.length) return alert('条件に合う日がありませんでした');
+    if (addedCount === 0) return alert('条件に合う日がありませんでした');
     newBlocks.sort((a, b) => a.date.localeCompare(b.date));
     setDayBlocks(newBlocks.filter(b => b.date !== format(new Date(), 'yyyy-MM-dd') || b.times.some(t => t.start && t.end) || b.isAllDay));
     setIsBulkOpen(false);
@@ -321,17 +355,27 @@ export function useTopPageLogic() {
     const urlParams = new URLSearchParams(window.location.search);
     const bandName = urlParams.get('band');
     const flatSlotsToSubmit: { startAt: string, endAt: string }[] = [];
+    let hasInvalidSlot = false;
     
     dayBlocks.forEach(block => {
       if (block.isAllDay) {
         flatSlotsToSubmit.push({ startAt: `${block.date}T00:00`, endAt: `${block.date}T23:59` });
       } else {
         block.times.forEach(t => {
-          if (t.start && t.end) flatSlotsToSubmit.push({ startAt: `${block.date}T${t.start}`, endAt: `${block.date}T${t.end}` });
+          if (t.start && t.end) {
+            if (isInvalidTimeRange(t.start, t.end)) {
+              hasInvalidSlot = true;
+              return;
+            }
+            flatSlotsToSubmit.push(buildSlotDateRange(block.date, t.start, t.end));
+          }
         });
       }
     });
 
+    if (hasInvalidSlot) {
+      return alert('開始時刻より終了時刻が前になっている枠があります。時刻を確認してね！');
+    }
     if (!title || flatSlotsToSubmit.length === 0) return alert('タイトルと、少なくとも1つの「有効な時間枠」を入力してね！');
     setLoading(true);
 

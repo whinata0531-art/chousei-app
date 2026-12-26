@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import { CalendarCheck, CalendarDays, History, Loader2, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
-import { getFixedDate, formatSlotTime } from '@/lib/utils';
+import { getFixedDate, getFixedEndDate, formatSlotTime } from '@/lib/utils';
 import { useEventLogic } from '../hooks/useEventLogic';
 import { Slot, Status } from '../types';
 
@@ -28,7 +28,7 @@ export default function ResponseTab({ logic }: Props) {
   // このイベントに存在する曜日だけを判定（存在しない曜日は薄く表示）
   const availableDows = new Set(logic.slots.map(s => getFixedDate(s.start_at).getDay()));
   const nowMs = Date.now();
-  const hasFutureSlots = logic.slots.some(s => getFixedDate(s.end_at).getTime() >= nowMs);
+  const hasFutureSlots = logic.slots.some(s => getFixedEndDate(s.start_at, s.end_at).getTime() >= nowMs);
 
   // 日付ごとに候補枠をグループ化（日付見出しをセクションごとにSticky固定するため）
   const groupedByDate: { dateKey: string; label: string; slots: Slot[] }[] = [];
@@ -52,7 +52,7 @@ export default function ResponseTab({ logic }: Props) {
     const next: Record<string, Status> = {};
     const currentNow = Date.now();
     logic.slots.forEach(s => {
-      if (status !== 'batsu' && hasFutureSlots && getFixedDate(s.end_at).getTime() < currentNow) {
+      if (status !== 'batsu' && hasFutureSlots && getFixedEndDate(s.start_at, s.end_at).getTime() < currentNow) {
         next[s.id] = 'batsu';
       } else {
         next[s.id] = status;
@@ -82,7 +82,7 @@ export default function ResponseTab({ logic }: Props) {
     logic.slots.forEach(s => {
       const dow = getFixedDate(s.start_at).getDay();
       if (selectedBulkDows.includes(dow)) {
-        if (status !== 'batsu' && hasFutureSlots && getFixedDate(s.end_at).getTime() < currentNow) {
+        if (status !== 'batsu' && hasFutureSlots && getFixedEndDate(s.start_at, s.end_at).getTime() < currentNow) {
           next[s.id] = 'batsu';
         } else {
           next[s.id] = status;

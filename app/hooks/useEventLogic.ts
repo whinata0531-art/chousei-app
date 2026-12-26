@@ -1,10 +1,18 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { format } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import { supabase } from '../../lib/supabase';
 import { fetchGoogleCalendarEvents } from '../../lib/googleCalendar';
-import { getFixedDate, generateId, hasAnyRoutineSlot, syncRoutineToSupabase, parseRoutineFromSmartCopyRows } from '../../lib/utils';
+import {
+  getFixedDate,
+  getFixedEndDate,
+  isOvernightTimeRange,
+  generateId,
+  hasAnyRoutineSlot,
+  syncRoutineToSupabase,
+  parseRoutineFromSmartCopyRows,
+} from '../../lib/utils';
 import { Slot, Status, PastAvailability, AggregatedSlot, MatrixData, ConfirmedSchedule, RecentEvent, RoutineSlot, WeeklyRoutine } from '@/app/types';
 
 export function useEventLogic(eventId: string) {
@@ -189,7 +197,7 @@ export function useEventLogic(eventId: string) {
       const initialAnswers: Record<string, Status> = {};
       // 💡 すでに終了日時を過ぎている不可能な枠は最初から自動で「❌」にし、現在以降の枠を「⭕️」にする
       sData.forEach(s => {
-        initialAnswers[s.id] = getFixedDate(s.end_at).getTime() < nowMs ? 'batsu' : 'maru';
+        initialAnswers[s.id] = getFixedEndDate(s.start_at, s.end_at).getTime() < nowMs ? 'batsu' : 'maru';
       });
 
       const { data: existingResponses } = await supabase.from('responses').select('id, guest_name').eq('event_id', eventId).eq('guest_id', currentGuestId).order('updated_at', { ascending: false }).limit(1);
@@ -254,7 +262,7 @@ export function useEventLogic(eventId: string) {
       const parsed: Record<string, PastAvailability> = {};
       normalCopies.forEach((c: any) => {
         const parts = c.time_key.split('_');
-        if (parts.length >= 2 && getFixedDate(parts[1]).getTime() >= nowMs) {
+        if (parts.length >= 2 && getFixedEndDate(parts[0], parts[1]).getTime() >= nowMs) {
           parsed[c.time_key] = { status: c.status as Status, updated: c.updated_at };
         }
       });
@@ -459,7 +467,7 @@ export function useEventLogic(eventId: string) {
     slots.forEach(slot => {
       const slotDate = getFixedDate(slot.start_at);
       const sStart = slotDate.getTime();
-      const sEnd = getFixedDate(slot.end_at).getTime();
+      const sEnd = getFixedEndDate(slot.start_at, slot.end_at).getTime();
 
       // すでに終了した過去の枠は自動的に ❌ にする
       if (sEnd < nowMs) {
@@ -468,17 +476,40 @@ export function useEventLogic(eventId: string) {
       }
 
       const dow = slotDate.getDay();
+      const prevDow = (dow + 6) % 7;
       const rSlots = routine[dow] || [];
-      if (rSlots.length === 0) return;
+      const prevNightSlots = (routine[prevDow] || []).filter(
+        rs => !rs.isAllDay && isOvernightTimeRange(rs.start, rs.end)
+      );
+      if (rSlots.length === 0 && prevNightSlots.length === 0) return;
 
-      const baseDateStr = slot.start_at.substring(0, 10); 
+      const baseDateStr = slot.start_at.substring(0, 10);
+      const prevDateStr = format(addDays(new Date(`${baseDateStr}T00:00:00`), -1), 'yyyy-MM-dd');
 
       const overlaps: { start: number; end: number; status: Status }[] = [];
 
       rSlots.forEach(rs => {
-        const pStart = rs.isAllDay ? new Date(`${baseDateStr}T00:00:00`).getTime() : new Date(`${baseDateStr}T${rs.start}:00`).getTime();
-        const pEnd = rs.isAllDay ? new Date(`${baseDateStr}T23:59:00`).getTime() : new Date(`${baseDateStr}T${rs.end}:00`).getTime();
-        if (Math.max(sStart, pStart) < Math.min(sEnd, pEnd)) overlaps.push({ start: pStart, end: pEnd, status: rs.status });
+        const pStart = rs.isAllDay
+          ? new Date(`${baseDateStr}T00:00:00`).getTime()
+          : new Date(`${baseDateStr}T${rs.start}:00`).getTime();
+        let pEnd = rs.isAllDay
+          ? new Date(`${baseDateStr}T00:00:00`).getTime() + 86400000
+          : new Date(`${baseDateStr}T${rs.end}:00`).getTime();
+        if (!rs.isAllDay && isOvernightTimeRange(rs.start, rs.end)) {
+          pEnd += 86400000;
+        }
+        if (pEnd > pStart && Math.max(sStart, pStart) < Math.min(sEnd, pEnd)) {
+          overlaps.push({ start: pStart, end: pEnd, status: rs.status });
+        }
+      });
+
+      // 前日からの深夜シフト（例：金曜 22:00〜翌02:00）が土曜 00:00〜02:00 の枠に重なる場合も判定する
+      prevNightSlots.forEach(rs => {
+        const pStart = new Date(`${prevDateStr}T${rs.start}:00`).getTime();
+        const pEnd = new Date(`${baseDateStr}T${rs.end}:00`).getTime();
+        if (pEnd > pStart && Math.max(sStart, pStart) < Math.min(sEnd, pEnd)) {
+          overlaps.push({ start: pStart, end: pEnd, status: rs.status });
+        }
       });
 
       if (overlaps.length > 0) {
@@ -510,7 +541,7 @@ export function useEventLogic(eventId: string) {
 
     slots.forEach(slot => {
       const sStart = getFixedDate(slot.start_at).getTime();
-      const sEnd = getFixedDate(slot.end_at).getTime();
+      const sEnd = getFixedEndDate(slot.start_at, slot.end_at).getTime();
 
       // すでに過ぎた不可能な枠はすべて ❌ にし、現在以降の予定のみスマートコピーする
       if (sEnd < nowMs) {
@@ -522,7 +553,7 @@ export function useEventLogic(eventId: string) {
       Object.entries(pastAvailabilities).forEach(([key, past]) => {
         const [pStartStr, pEndStr] = key.split('_');
         const pStart = getFixedDate(pStartStr).getTime();
-        const pEnd = getFixedDate(pEndStr).getTime();
+        const pEnd = getFixedEndDate(pStartStr, pEndStr).getTime();
         if (Math.max(sStart, pStart) < Math.min(sEnd, pEnd)) overlaps.push({ start: pStart, end: pEnd, status: past.status, updated: past.updated });
       });
 
@@ -563,7 +594,7 @@ export function useEventLogic(eventId: string) {
 
     try {
       const startDates = slots.map(s => getFixedDate(s.start_at).getTime());
-      const endDates = slots.map(s => getFixedDate(s.end_at).getTime());
+      const endDates = slots.map(s => getFixedEndDate(s.start_at, s.end_at).getTime());
       const minDate = new Date(Math.min(...startDates)).toISOString();
       const maxDate = new Date(Math.max(...endDates)).toISOString();
 
@@ -579,7 +610,7 @@ export function useEventLogic(eventId: string) {
 
       slots.forEach(slot => {
         const sStart = getFixedDate(slot.start_at).getTime();
-        const sEnd = getFixedDate(slot.end_at).getTime();
+        const sEnd = getFixedEndDate(slot.start_at, slot.end_at).getTime();
         const hasConflict = gEvents.some((ge: any) => {
           const gStart = new Date(ge.start).getTime();
           const gEnd = new Date(ge.end).getTime();
@@ -680,7 +711,7 @@ export function useEventLogic(eventId: string) {
     const todayDateStr = format(new Date(), 'yyyy-MM-dd');
     // 💡 現在以降の予定だけをスマートコピー用に保存し、昨日以前の古い不要なコピーデータは自動整理する
     const copyUpserts = slots
-      .filter(slot => getFixedDate(slot.end_at).getTime() >= now)
+      .filter(slot => getFixedEndDate(slot.start_at, slot.end_at).getTime() >= now)
       .map(slot => ({ guest_id: targetGuestId, time_key: `${slot.start_at}_${slot.end_at}`, status: answers[slot.id], updated_at: now }));
     if (copyUpserts.length > 0) {
       await supabase.from('user_smart_copies').upsert(copyUpserts, { onConflict: 'guest_id,time_key' });

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import { CalendarCheck, ChevronDown, ChevronRight, Pin } from 'lucide-react';
-import { getFixedDate, formatSlotTime } from '@/lib/utils';
+import { getFixedDate, getFixedEndDate, formatSlotTime } from '@/lib/utils';
 import { useEventLogic } from '@/app/hooks/useEventLogic';
 import Link from 'next/link'; // ← これを追加！
 
@@ -14,8 +14,8 @@ export default function MyScheduleTab({ logic }: Props) {
 
   // 💡 今の時間と比べて、「これからの予定」と「終わった予定」に分ける！
   const now = new Date();
-  const upcomingSchedules = logic.mySchedules.filter(s => getFixedDate(s.end_at) >= now);
-  const pastSchedules = logic.mySchedules.filter(s => getFixedDate(s.end_at) < now);
+  const upcomingSchedules = logic.mySchedules.filter(s => getFixedEndDate(s.start_at, s.end_at) >= now);
+  const pastSchedules = logic.mySchedules.filter(s => getFixedEndDate(s.start_at, s.end_at) < now);
 
   const renderSchedule = (schedule: any, i: number, list: any[]) => {
     const isFirstOfDay = i === 0 || format(getFixedDate(list[i - 1].start_at), 'yyyy-MM-dd') !== format(getFixedDate(schedule.start_at), 'yyyy-MM-dd');

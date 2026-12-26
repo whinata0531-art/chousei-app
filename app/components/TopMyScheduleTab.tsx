@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import { CalendarCheck, History as HistoryIcon, ChevronRight, ChevronDown, Trash2, Pin } from 'lucide-react';
 import Link from 'next/link';
-import { getFixedDate, formatSlotTime } from '@/lib/utils';
+import { getFixedDate, getFixedEndDate, formatSlotTime } from '@/lib/utils';
 import { useTopPageLogic } from '@/app/hooks/useTopPageLogic';
 
 type Props = { logic: ReturnType<typeof useTopPageLogic> };
@@ -13,8 +13,8 @@ export default function TopMyScheduleTab({ logic }: Props) {
   const [showPast, setShowPast] = useState(false);
 
   const now = new Date();
-  const upcomingSchedules = logic.mySchedules.filter(s => getFixedDate(s.end_at) >= now);
-  const pastSchedules = logic.mySchedules.filter(s => getFixedDate(s.end_at) < now);
+  const upcomingSchedules = logic.mySchedules.filter(s => getFixedEndDate(s.start_at, s.end_at) >= now);
+  const pastSchedules = logic.mySchedules.filter(s => getFixedEndDate(s.start_at, s.end_at) < now);
 
   const renderSchedule = (schedule: any, i: number, list: any[]) => {
     const isFirstOfDay = i === 0 || format(getFixedDate(list[i - 1].start_at), 'yyyy-MM-dd') !== format(getFixedDate(schedule.start_at), 'yyyy-MM-dd');
