@@ -95,7 +95,7 @@ export default function TopPage() {
   return (
     <div className="max-w-xl mx-auto px-4 pb-6 space-y-5 [overflow-anchor:none]">
       {toastBar}
-      <header className="sticky top-0 z-40 h-14 -mx-4 px-4 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md border-b border-gray-100 dark:border-gray-800/80 flex items-center justify-between gap-2">
+      <header className="h-14 -mx-4 px-4 bg-white dark:bg-[#0a0a0a] border-b border-gray-100 dark:border-gray-800/80 flex items-center justify-between gap-2">
         <h1 className="flex items-center shrink-0">
           <BrandLogo />
         </h1>

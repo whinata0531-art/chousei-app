@@ -62,7 +62,7 @@ export default function CreateEventTab({ logic }: Props) {
     <>
       <div className="bg-white dark:bg-gray-900 rounded-xl shadow-md px-4 sm:px-6 pb-6 relative">
         {/* カード最上部の青いバー＋角丸＋余白 */}
-        <div className="sticky top-14 z-30 -mx-4 sm:-mx-6 bg-white dark:bg-[#0a0a0a]">
+        <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 bg-white dark:bg-[#0a0a0a]">
           <div className="h-3 bg-white dark:bg-gray-900 border-t-4 border-t-blue-500 dark:border-t-blue-500 rounded-t-xl" />
         </div>
 
@@ -285,7 +285,7 @@ export default function CreateEventTab({ logic }: Props) {
 
           {/* 日程候補セクション */}
           <div>
-            <div className="sticky top-[4.25rem] z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 pt-1 pb-2.5 mb-4 bg-white dark:bg-gray-900 border-b border-b-gray-100 dark:border-b-gray-800 shadow-[0_2px_4px_-2px_rgba(0,0,0,0.06)] flex items-center justify-between gap-1.5">
+            <div className="sticky top-3 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 pt-1 pb-2.5 mb-4 bg-white dark:bg-gray-900 border-b border-b-gray-100 dark:border-b-gray-800 shadow-[0_2px_4px_-2px_rgba(0,0,0,0.06)] flex items-center justify-between gap-1.5">
               <div className="flex items-center gap-1.5 shrink-0">
                 <h3 className="font-extrabold text-sm sm:text-lg text-gray-800 dark:text-gray-100 whitespace-nowrap">
                   日程候補
