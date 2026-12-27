@@ -6,16 +6,14 @@ import {
   Trash2,
   ArrowLeft,
   ArrowUp,
-  CalendarDays,
-  CheckCircle2,
   X,
+  Check,
+  Copy,
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
   Loader2,
-  Edit3,
-  Sun,
 } from 'lucide-react';
 import {
   addMinutes,
@@ -42,6 +40,7 @@ import {
 import { getJapaneseHolidayName, getDateTextColorClass } from '@/lib/holidays';
 import EventNotFoundCard from '@/app/components/EventNotFoundCard';
 import ToastBanner from '@/app/components/ToastBanner';
+import DurationPicker from '@/app/components/DurationPicker';
 import { useToast } from '@/app/hooks/useToast';
 
 type TimeSlot = { id: string; start: string; end: string };
@@ -82,15 +81,22 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
     throw serverError;
   }
 
-  // 期間と曜日で一括追加用の状態
+  // 一括追加用の状態
   const [isBulkOpen, setIsBulkOpen] = useState(false);
-  const [bulkStartDate, setBulkStartDate] = useState('');
-  const [bulkEndDate, setBulkEndDate] = useState('');
+  const [bulkStartDate, setBulkStartDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  const [bulkEndDate, setBulkEndDate] = useState(() => format(addDays(new Date(), 7), 'yyyy-MM-dd'));
   const [selectedDows, setSelectedDows] = useState<number[]>([]);
   const [bulkStart, setBulkStart] = useState('12:00');
   const [bulkEnd, setBulkEnd] = useState('18:00');
   const [bulkInterval, setBulkInterval] = useState('120');
   const [bulkIsAllDay, setBulkIsAllDay] = useState(false);
+
+  const updateBulkStartDate = (val: string) => {
+    setBulkStartDate(val);
+    if (val && (!bulkEndDate || val > bulkEndDate)) {
+      setBulkEndDate(val);
+    }
+  };
 
   useEffect(() => {
     const scrollContainer = document.getElementById('app-scroll-container');
@@ -170,16 +176,69 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
     fetchEvent();
   }, [eventId, router]);
 
-  const addDayBlock = (dateStr: string = format(new Date(), 'yyyy-MM-dd')) => {
+  const buildNewDayBlock = (dateStr: string): DayBlock => {
     const mem = dayMemory[dateStr];
-    const newBlock: DayBlock = {
+    if (mem) {
+      return {
+        id: generateId(),
+        date: dateStr,
+        isAllDay: mem.isAllDay,
+        isExpanded: true,
+        times: mem.times.map(t => ({ ...t, id: generateId() })),
+      };
+    }
+    const lastTemplate = [...dayBlocks]
+      .reverse()
+      .find(b => b.isAllDay || b.times.some(t => t.start && t.end));
+    if (lastTemplate) {
+      const validTimes = lastTemplate.times.filter(t => t.start && t.end);
+      return {
+        id: generateId(),
+        date: dateStr,
+        isAllDay: lastTemplate.isAllDay,
+        isExpanded: true,
+        times:
+          validTimes.length > 0
+            ? validTimes.map(t => ({ id: generateId(), start: t.start, end: t.end }))
+            : [{ id: generateId(), start: '19:00', end: '21:00' }],
+      };
+    }
+    return {
       id: generateId(),
       date: dateStr,
-      isAllDay: mem ? mem.isAllDay : false,
+      isAllDay: false,
       isExpanded: true,
-      times: mem ? mem.times : [{ id: generateId(), start: '', end: '' }],
+      times: [{ id: generateId(), start: '19:00', end: '21:00' }],
     };
+  };
+
+  const addDayBlock = (dateStr: string = format(new Date(), 'yyyy-MM-dd')) => {
+    const newBlock = buildNewDayBlock(dateStr);
     setDayBlocks([...dayBlocks, newBlock].sort((a, b) => a.date.localeCompare(b.date)));
+  };
+
+  const copyDayBlockToAll = (sourceBlockId: string) => {
+    const source = dayBlocks.find(b => b.id === sourceBlockId);
+    if (!source) return;
+    const validTimes = source.times.filter(t => t.start && t.end);
+    if (!source.isAllDay && validTimes.length === 0) {
+      showToast('コピーする時間枠を入力してください', 'info');
+      return;
+    }
+    setDayBlocks(
+      dayBlocks.map(b =>
+        b.id === sourceBlockId
+          ? b
+          : {
+              ...b,
+              isAllDay: source.isAllDay,
+              times: source.isAllDay
+                ? b.times
+                : validTimes.map(t => ({ id: generateId(), start: t.start, end: t.end })),
+            }
+      )
+    );
+    showToast('すべての候補日に同じ時間をコピーしました', 'success');
   };
 
   const removeDayBlock = (blockId: string) => {
@@ -218,8 +277,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       dayBlocks.map(b => {
         if (b.id === blockId) {
           const lastTime = b.times[b.times.length - 1];
-          let newStart = '12:00';
-          let newEnd = '14:00';
+          let newStart = '19:00';
+          let newEnd = '21:00';
           if (lastTime && lastTime.end) {
             newStart = lastTime.end;
             try {
@@ -251,20 +310,25 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       setDayMemory(prev => ({ ...prev, [dateStr]: { isAllDay: block.isAllDay, times: block.times } }));
       setDayBlocks(dayBlocks.filter(b => b.date !== dateStr));
     } else {
-      const mem = dayMemory[dateStr];
-      const newBlock: DayBlock = {
-        id: generateId(),
-        date: dateStr,
-        isAllDay: mem ? mem.isAllDay : false,
-        isExpanded: true,
-        times: mem ? mem.times : [{ id: generateId(), start: '', end: '' }],
-      };
+      const newBlock = buildNewDayBlock(dateStr);
       setDayBlocks([...dayBlocks, newBlock].sort((a, b) => a.date.localeCompare(b.date)));
     }
   };
 
   const toggleDow = (val: number) => {
     setSelectedDows(prev => (prev.includes(val) ? prev.filter(d => d !== val) : [...prev, val]));
+  };
+
+  const toggleWeekdays = () => {
+    const weekdays = [1, 2, 3, 4, 5];
+    const allSelected = weekdays.every(d => selectedDows.includes(d)) && selectedDows.length === 5;
+    setSelectedDows(allSelected ? [] : weekdays);
+  };
+
+  const toggleWeekends = () => {
+    const weekends = [0, 6];
+    const allSelected = weekends.every(d => selectedDows.includes(d)) && selectedDows.length === 2;
+    setSelectedDows(allSelected ? [] : weekends);
   };
 
   const toggleEveryday = () => {
@@ -293,7 +357,11 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       return;
     }
 
-    const interval = parseInt(bulkInterval);
+    const interval = parseInt(bulkInterval, 10);
+    if (!bulkIsAllDay && (!interval || interval <= 0)) {
+      showToast('1枠の長さを設定してください', 'info');
+      return;
+    }
     const newBlocks: DayBlock[] = dayBlocks.map(b => ({ ...b, times: [...b.times] }));
     let addedCount = 0;
 
@@ -469,7 +537,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
         <Loader2 size={34} className="animate-spin text-blue-600 dark:text-blue-400" />
-        <p className="text-sm font-bold tracking-wide">イベント情報を読み込み中...</p>
+        <p className="text-sm font-bold tracking-wide">読み込み中...</p>
       </div>
     );
   }
@@ -491,9 +559,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         >
           <ArrowLeft size={16} /> 戻る
         </button>
-        <h1 className="text-lg sm:text-xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight inline-flex items-center gap-1.5 whitespace-nowrap">
-          <Edit3 size={18} className="text-blue-600 dark:text-blue-400 shrink-0" />
-          <span>イベント編集</span>
+        <h1 className="text-lg sm:text-xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight whitespace-nowrap">
+          イベント編集
         </h1>
         <div className="w-16" />
       </div>
@@ -517,7 +584,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 className="w-full p-2.5 border dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                placeholder="例: BNS合同練習"
+                placeholder="例: 新歓ごはん会 / ゼミ打ち合わせ"
               />
             </div>
             <div>
@@ -531,7 +598,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
             </div>
           </div>
 
-          {/* 期間と曜日で一括追加 */}
+          {/* 一括追加 */}
           <div className="bg-gray-50/70 dark:bg-gray-800/40 rounded-xl border border-gray-200/90 dark:border-gray-700/80 overflow-hidden transition-all">
             <button
               type="button"
@@ -539,12 +606,9 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
               aria-expanded={isBulkOpen}
               className="w-full flex items-center justify-between gap-2 px-3.5 py-3 hover:bg-gray-100/70 dark:hover:bg-gray-800/70 transition-colors text-left"
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <CalendarDays size={17} className="text-blue-600 dark:text-blue-400 shrink-0" />
-                <span className="text-sm font-bold text-gray-800 dark:text-gray-100 whitespace-nowrap">
-                  期間と曜日で一括追加
-                </span>
-              </div>
+              <span className="text-sm font-bold text-gray-800 dark:text-gray-100 whitespace-nowrap">
+                一括追加
+              </span>
               <ChevronDown
                 size={17}
                 className={`text-gray-400 dark:text-gray-500 transition-transform duration-200 shrink-0 ${isBulkOpen ? 'rotate-180' : ''}`}
@@ -559,7 +623,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                     <input
                       type="date"
                       value={bulkStartDate}
-                      onChange={e => setBulkStartDate(e.target.value)}
+                      onChange={e => updateBulkStartDate(e.target.value)}
                       className="bg-transparent dark:text-gray-200 text-sm flex-1 min-w-0 outline-none"
                     />
                   </div>
@@ -577,18 +641,42 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-gray-600 dark:text-gray-300">対象の曜日</span>
-                    <button
-                      type="button"
-                      onClick={toggleEveryday}
-                      className={`px-3 py-1 rounded-full font-bold text-xs border transition-colors whitespace-nowrap ${
-                        selectedDows.length === 7
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
-                      }`}
-                    >
-                      毎日を選択
-                    </button>
+                    <span className="text-xs font-bold text-gray-600 dark:text-gray-300">曜日</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={toggleWeekdays}
+                        className={`px-2.5 py-1 rounded-full font-bold text-[11px] border transition-colors whitespace-nowrap ${
+                          [1, 2, 3, 4, 5].every(d => selectedDows.includes(d)) && selectedDows.length === 5
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
+                        }`}
+                      >
+                        平日
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleWeekends}
+                        className={`px-2.5 py-1 rounded-full font-bold text-[11px] border transition-colors whitespace-nowrap ${
+                          [0, 6].every(d => selectedDows.includes(d)) && selectedDows.length === 2
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
+                        }`}
+                      >
+                        土日
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleEveryday}
+                        className={`px-2.5 py-1 rounded-full font-bold text-[11px] border transition-colors whitespace-nowrap ${
+                          selectedDows.length === 7
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
+                        }`}
+                      >
+                        毎日
+                      </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-7 gap-1.5">
                     {DOW_LABELS.map(dow => {
@@ -618,47 +706,63 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="editBulkAllDay"
-                    checked={bulkIsAllDay}
-                    onChange={e => setBulkIsAllDay(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
-                  />
-                  <label htmlFor="editBulkAllDay" className="text-sm font-bold text-gray-700 dark:text-gray-300 cursor-pointer">
-                    時間を指定せず「終日」にする
-                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setBulkIsAllDay(!bulkIsAllDay)}
+                    className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-bold border transition whitespace-nowrap shrink-0 ${
+                      bulkIsAllDay
+                        ? 'bg-blue-600 text-white border-blue-600 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/50'
+                        : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-500/60'
+                    }`}
+                  >
+                    {bulkIsAllDay ? (
+                      <Check size={12} strokeWidth={3} />
+                    ) : (
+                      <span className="w-2.5 h-2.5 rounded-[3px] border border-gray-300 dark:border-gray-600 inline-block" />
+                    )}
+                    終日
+                  </button>
+
+                  {bulkIsAllDay ? (
+                    <div className="flex-1 min-w-0 h-9 flex items-center justify-center rounded-lg bg-blue-50/80 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/30 text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">
+                      0:00 〜 23:59
+                    </div>
+                  ) : (
+                    <div
+                      className={`flex-1 min-w-0 flex items-center justify-between gap-1 bg-white dark:bg-gray-800 px-2.5 h-9 rounded-lg border ${
+                        isInvalidTimeRange(bulkStart, bulkEnd)
+                          ? 'border-red-300 dark:border-red-700'
+                          : 'border-gray-200 dark:border-gray-700'
+                      }`}
+                    >
+                      <input
+                        type="time"
+                        value={bulkStart}
+                        onChange={e => setBulkStart(e.target.value)}
+                        className="bg-transparent dark:text-gray-200 text-sm font-semibold flex-1 min-w-0 outline-none text-center"
+                      />
+                      <span className="text-gray-400 text-xs shrink-0">〜</span>
+                      {isOvernightTimeRange(bulkStart, bulkEnd) && (
+                        <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 shrink-0 whitespace-nowrap">
+                          {bulkEnd === '00:00' ? '24時' : '翌'}
+                        </span>
+                      )}
+                      <input
+                        type="time"
+                        value={bulkEnd}
+                        onChange={e => setBulkEnd(e.target.value)}
+                        className="bg-transparent dark:text-gray-200 text-sm font-semibold flex-1 min-w-0 outline-none text-center"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {!bulkIsAllDay && (
                   <div className="space-y-1.5">
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                      <div className="flex items-center justify-between gap-2 bg-white dark:bg-gray-800 px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 flex-1 min-w-0">
-                        <input
-                          type="time"
-                          value={bulkStart}
-                          onChange={e => setBulkStart(e.target.value)}
-                          className="bg-transparent dark:text-gray-200 text-sm flex-1 min-w-0 outline-none text-center"
-                        />
-                        <span className="text-gray-400 text-xs shrink-0">〜</span>
-                        <input
-                          type="time"
-                          value={bulkEnd}
-                          onChange={e => setBulkEnd(e.target.value)}
-                          className="bg-transparent dark:text-gray-200 text-sm flex-1 min-w-0 outline-none text-center"
-                        />
-                      </div>
-                      <select
-                        value={bulkInterval}
-                        onChange={e => setBulkInterval(e.target.value)}
-                        className="px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm font-bold text-gray-700 dark:text-gray-200 sm:w-32 outline-none"
-                      >
-                        <option value="60">60分枠</option>
-                        <option value="90">90分枠</option>
-                        <option value="120">2時間枠</option>
-                        <option value="180">3時間枠</option>
-                      </select>
-                    </div>
+                    <DurationPicker
+                      totalMinutes={Number(bulkInterval) || 120}
+                      onChange={m => setBulkInterval(String(m))}
+                    />
                     {isOvernightTimeRange(bulkStart, bulkEnd) && (
                       <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300 px-0.5">
                         ※翌日 {bulkEnd === '00:00' ? '24:00' : bulkEnd} までの深夜枠として追加されます
@@ -676,7 +780,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   onClick={generateBulkSlots}
                   className="w-full py-2.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-500/30 text-sm font-bold rounded-lg transition"
                 >
-                  条件に合う枠を一気に追加する
+                  条件に合う枠を一括追加
                 </button>
               </div>
             )}
@@ -686,7 +790,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
           <div>
             <div className="sticky top-[4.25rem] z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 pt-1 pb-2.5 mb-4 bg-white dark:bg-gray-900 border-b border-b-gray-100 dark:border-b-gray-800 shadow-[0_2px_4px_-2px_rgba(0,0,0,0.06)] flex justify-between items-center gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <h2 className="font-bold text-base sm:text-lg dark:text-gray-100 whitespace-nowrap">日程の編集</h2>
+                <h2 className="font-bold text-base sm:text-lg dark:text-gray-100 whitespace-nowrap">日程候補</h2>
                 <span className="text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-full whitespace-nowrap">
                   {totalSlotsCount}枠
                 </span>
@@ -714,7 +818,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                     : 'bg-white dark:bg-gray-900 border-blue-300 dark:border-blue-500/50 text-blue-600 dark:text-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-500/10'
                 }`}
               >
-                <CalendarIcon size={18} /> {showCalendar ? 'カレンダーを閉じる' : '日付を追加する'}
+                <CalendarIcon size={16} /> {showCalendar ? 'カレンダーを閉じる' : '日付を追加'}
               </button>
 
               {showCalendar && (
@@ -781,37 +885,50 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                       );
                     })}
                   </div>
-                  <p className="text-xs text-center text-gray-500 dark:text-gray-400 mt-4">
-                    日付をタップすると、その日のブロックが追加/削除されます
+                  <p className="text-[11px] text-center text-gray-400 dark:text-gray-500 mt-3">
+                    日付をタップして追加・解除
                   </p>
                 </div>
               )}
             </div>
 
             {/* 日付ブロック一覧 */}
-            <div className="space-y-3.5">
+            <div className="space-y-3">
               {dayBlocks.map(block => {
                 const dateColorClass = block.date ? getDateTextColorClass(block.date) : 'text-gray-800 dark:text-gray-100';
                 const holidayName = block.date ? getJapaneseHolidayName(block.date) : null;
+                const hasValidTimes = block.times.some(t => t.start && t.end);
                 return (
                 <div
                   key={block.id}
-                  className="border border-gray-200/90 dark:border-gray-700/80 rounded-xl overflow-hidden shadow-xs bg-white dark:bg-gray-800/90"
+                  className={`border border-gray-200/90 dark:border-gray-700/80 rounded-xl overflow-hidden shadow-xs ${
+                    block.isAllDay ? 'bg-blue-50/35 dark:bg-blue-950/20' : 'bg-white dark:bg-gray-800/90'
+                  }`}
                 >
-                  <div className="bg-gray-50/80 dark:bg-gray-800/70 px-2.5 sm:px-4 py-2.5 border-b border-gray-100 dark:border-gray-700/80 flex justify-between items-center gap-1.5 sm:gap-2">
+                  <div
+                    className={`px-2.5 sm:px-4 py-2.5 flex justify-between items-center gap-1.5 sm:gap-2 ${
+                      block.isAllDay
+                        ? ''
+                        : 'bg-gray-50/80 dark:bg-gray-800/70 border-b border-gray-100 dark:border-gray-700/80'
+                    }`}
+                  >
                     <div className="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => toggleDayExpanded(block.id)}
-                        className="p-1 hover:bg-gray-200/60 dark:hover:bg-gray-700 rounded text-gray-400 dark:text-gray-500 shrink-0"
-                      >
-                        {block.isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-                      </button>
+                      {!block.isAllDay && (
+                        <button
+                          type="button"
+                          onClick={() => toggleDayExpanded(block.id)}
+                          className="p-1 hover:bg-gray-200/60 dark:hover:bg-gray-700 rounded text-gray-400 dark:text-gray-500 shrink-0"
+                        >
+                          {block.isExpanded ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
+                        </button>
+                      )}
                       <input
                         type="date"
                         value={block.date}
                         onChange={e => updateDayBlockDate(block.id, e.target.value)}
-                        className={`w-auto max-w-[126px] sm:max-w-none min-w-0 font-bold text-sm sm:text-base bg-transparent border-none outline-none focus:ring-0 cursor-pointer shrink-0 ${dateColorClass}`}
+                        className={`w-auto max-w-[126px] sm:max-w-none min-w-0 font-bold text-sm sm:text-base bg-transparent border-none outline-none focus:ring-0 cursor-pointer shrink-0 ${
+                          block.isAllDay ? 'pl-1' : ''
+                        } ${dateColorClass}`}
                       />
                       {block.date && (
                         <span
@@ -823,106 +940,117 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                         </span>
                       )}
 
-                      <label
-                        className={`ml-1 sm:ml-2 flex items-center gap-1 text-xs font-bold cursor-pointer px-2 py-1 rounded border whitespace-nowrap shrink-0 transition-colors ${
+                      <button
+                        type="button"
+                        onClick={() => toggleDayAllDay(block.id, !block.isAllDay)}
+                        className={`ml-1 sm:ml-2 inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold border transition whitespace-nowrap shrink-0 ${
                           block.isAllDay
-                            ? 'text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-500/15 border-blue-200 dark:border-blue-500/40'
-                            : 'text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'
+                            ? 'bg-blue-600 text-white border-blue-600 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/40'
+                            : 'text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-blue-300 hover:text-blue-600 dark:hover:text-blue-300'
                         }`}
                       >
-                        <input
-                          type="checkbox"
-                          checked={block.isAllDay}
-                          onChange={e => toggleDayAllDay(block.id, e.target.checked)}
-                          className="w-3 h-3 text-blue-600"
-                        />
+                        {block.isAllDay ? (
+                          <Check size={11} strokeWidth={3} />
+                        ) : (
+                          <span className="w-2.5 h-2.5 rounded-[3px] border border-gray-300 dark:border-gray-600 inline-block" />
+                        )}
                         終日
-                      </label>
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => removeDayBlock(block.id)}
-                      className="text-gray-400 hover:text-red-500 dark:text-gray-500 dark:hover:text-red-400 transition p-1 shrink-0"
-                    >
-                      <Trash2 size={17} />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {block.isAllDay && dayBlocks.length >= 2 && (
+                        <button
+                          type="button"
+                          onClick={() => copyDayBlockToAll(block.id)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-500/10 border border-gray-200 dark:border-gray-700 transition whitespace-nowrap"
+                        >
+                          <Copy size={11} />
+                          <span>全日にコピー</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeDayBlock(block.id)}
+                        className="text-gray-400 hover:text-red-500 dark:text-gray-500 dark:hover:text-red-400 transition p-1 shrink-0"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </div>
 
-                  {block.isExpanded && (
-                    <div className="p-3 bg-white dark:bg-gray-800">
-                      {block.isAllDay ? (
-                        <div className="text-center py-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-bold text-sm">
-                          <div className="inline-flex items-center justify-center gap-1.5">
-                            <Sun size={15} className="text-blue-500 shrink-0" />
-                            <span>終日 (0:00〜23:59) で設定されています</span>
-                          </div>
-                          <p className="text-xs text-gray-400 font-normal mt-1">
-                            ※チェックを外すと記憶していた個別の時間枠に戻ります
-                          </p>
-                        </div>
+                  {!block.isAllDay && block.isExpanded && (
+                    <div className="p-3 space-y-2">
+                      {block.times.length === 0 ? (
+                        <p className="text-xs text-gray-400 text-center py-2">時間が設定されていません</p>
                       ) : (
-                        <div className="space-y-2">
-                          {block.times.length === 0 ? (
-                            <p className="text-xs text-gray-400 text-center py-2">時間が設定されていません</p>
-                          ) : (
-                            block.times.map(time => {
-                              const isOvernight = isOvernightTimeRange(time.start, time.end);
-                              const isInvalid = isInvalidTimeRange(time.start, time.end);
-                              return (
-                                <div key={time.id} className="space-y-1">
-                                  <div
-                                    className={`flex items-center gap-2 sm:gap-3 p-2 rounded-lg border group ${
-                                      isInvalid
-                                        ? 'border-red-300 dark:border-red-700 bg-red-50/40 dark:bg-red-900/10'
-                                        : 'bg-gray-50 dark:bg-gray-900 border-gray-200/80 dark:border-gray-700'
-                                    }`}
-                                  >
-                                    <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 pl-1 sm:pl-2">
-                                      <input
-                                        type="time"
-                                        value={time.start}
-                                        onChange={e => updateTimeSlot(block.id, time.id, 'start', e.target.value)}
-                                        className="p-1 border dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded text-sm flex-1 min-w-0 outline-none focus:ring-1 focus:ring-blue-500"
-                                      />
-                                      <span className="text-gray-400 text-xs shrink-0">〜</span>
-                                      {isOvernight && (
-                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300 shrink-0 whitespace-nowrap">
-                                          {time.end === '00:00' ? '24時' : '翌'}
-                                        </span>
-                                      )}
-                                      <input
-                                        type="time"
-                                        value={time.end}
-                                        onChange={e => updateTimeSlot(block.id, time.id, 'end', e.target.value)}
-                                        className="p-1 border dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded text-sm flex-1 min-w-0 outline-none focus:ring-1 focus:ring-blue-500"
-                                      />
-                                    </div>
-                                    <button
-                                      type="button"
-                                      onClick={() => removeTimeSlot(block.id, time.id)}
-                                      className="text-gray-300 hover:text-red-500 p-1 shrink-0"
-                                    >
-                                      <X size={16} />
-                                    </button>
-                                  </div>
-                                  {isInvalid && (
-                                    <p className="text-[11px] font-bold text-red-600 dark:text-red-400 pl-2">
-                                      ※終了時刻が開始時刻より前になっています
-                                    </p>
+                        block.times.map(time => {
+                          const isOvernight = isOvernightTimeRange(time.start, time.end);
+                          const isInvalid = isInvalidTimeRange(time.start, time.end);
+                          return (
+                            <div key={time.id} className="space-y-1">
+                              <div className="flex items-center gap-1.5">
+                                <div
+                                  className={`flex-1 min-w-0 flex items-center justify-between border rounded-lg px-3 py-1.5 transition focus-within:bg-white dark:focus-within:bg-gray-800 ${
+                                    isInvalid
+                                      ? 'border-red-300 dark:border-red-700 bg-red-50/40 dark:bg-red-900/10 focus-within:border-red-400'
+                                      : 'border-gray-200/80 dark:border-gray-700/70 bg-gray-50/90 dark:bg-gray-900/60 focus-within:border-blue-400 dark:focus-within:border-blue-500/70'
+                                  }`}
+                                >
+                                  <input
+                                    type="time"
+                                    value={time.start}
+                                    onChange={e => updateTimeSlot(block.id, time.id, 'start', e.target.value)}
+                                    className="bg-transparent text-gray-800 dark:text-gray-100 text-sm font-semibold min-w-0 flex-1 outline-none text-center"
+                                  />
+                                  <span className="text-gray-400 dark:text-gray-500 text-xs px-1 shrink-0">〜</span>
+                                  {isOvernight && (
+                                    <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 pr-1 shrink-0 whitespace-nowrap">
+                                      {time.end === '00:00' ? '24時' : '翌'}
+                                    </span>
                                   )}
+                                  <input
+                                    type="time"
+                                    value={time.end}
+                                    onChange={e => updateTimeSlot(block.id, time.id, 'end', e.target.value)}
+                                    className="bg-transparent text-gray-800 dark:text-gray-100 text-sm font-semibold min-w-0 flex-1 outline-none text-center"
+                                  />
                                 </div>
-                              );
-                            })
-                          )}
+                                <button
+                                  type="button"
+                                  onClick={() => removeTimeSlot(block.id, time.id)}
+                                  className="text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 p-1 rounded-md hover:bg-red-50 dark:hover:bg-red-500/10 transition shrink-0"
+                                >
+                                  <X size={16} />
+                                </button>
+                              </div>
+                              {isInvalid && (
+                                <p className="text-[11px] font-bold text-red-600 dark:text-red-400 pl-1">
+                                  ※終了時刻が開始時刻より前になっています
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => addTimeSlot(block.id)}
+                          className="flex-1 py-2 text-xs sm:text-sm font-bold text-gray-600 dark:text-gray-300 bg-transparent hover:bg-gray-50 dark:hover:bg-gray-700/50 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg transition-colors flex items-center justify-center gap-1"
+                        >
+                          <Plus size={14} /> 枠を追加
+                        </button>
+                        {dayBlocks.length >= 2 && hasValidTimes && (
                           <button
                             type="button"
-                            onClick={() => addTimeSlot(block.id)}
-                            className="w-full py-2 text-xs sm:text-sm font-bold text-gray-600 dark:text-gray-300 bg-transparent hover:bg-gray-50 dark:hover:bg-gray-700/50 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg transition-colors flex items-center justify-center gap-1 mt-2"
+                            onClick={() => copyDayBlockToAll(block.id)}
+                            className="px-3 py-2 text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 hover:bg-blue-50 dark:hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-300 border border-gray-200 dark:border-gray-700 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                           >
-                            <Plus size={15} /> この日に時間を追加
+                            <Copy size={13} />
+                            <span>全日にコピー</span>
                           </button>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -931,17 +1059,16 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
             </div>
 
             {dayBlocks.length === 0 && (
-              <div className="mt-4 text-center py-8 bg-gray-50 dark:bg-gray-800 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-700">
-                <p className="text-gray-500 dark:text-gray-400 font-bold mb-1">日付がありません</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mb-3">
-                  上の「期間と曜日で一括追加」やカレンダーから日程を追加してください
+              <div className="mt-4 text-center py-6 bg-gray-50 dark:bg-gray-800/70 rounded-xl border border-dashed border-gray-200 dark:border-gray-700 space-y-2.5">
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-bold">
+                  候補日がありません
                 </p>
                 <button
                   type="button"
                   onClick={() => addDayBlock()}
-                  className="px-4 py-2 bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 text-sm font-bold rounded-lg shadow-sm border dark:border-gray-600"
+                  className="px-4 py-2 bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-300 text-xs sm:text-sm font-bold rounded-lg shadow-xs border border-gray-200 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-gray-600 transition"
                 >
-                  今日を追加する
+                  今日を追加
                 </button>
               </div>
             )}
@@ -990,8 +1117,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                 : 'bg-gray-300 dark:bg-gray-700 text-gray-500 cursor-not-allowed'
             }`}
           >
-            {saving ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />}
-            <span>{saving ? '保存中...' : '変更を保存する'}</span>
+            {saving && <Loader2 size={18} className="animate-spin" />}
+            <span>{saving ? '保存中...' : '変更を保存'}</span>
           </button>
         </div>
       </div>

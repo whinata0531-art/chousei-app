@@ -40,8 +40,8 @@ export default function Error({
             onClick={() => reset()} // 💡 これを押すと、Next.jsがもう一回通信をリトライしてくれる！
             className="w-full flex items-center justify-center gap-2 bg-blue-600 dark:bg-blue-500 text-white py-3 px-4 rounded-xl font-bold hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors shadow-md"
           >
-            <RefreshCcw size={20} />
-            もう一度読み込んでみる
+            <RefreshCcw size={18} />
+            再読み込み
           </button>
 
           <Link
@@ -49,7 +49,7 @@ export default function Error({
             className="w-full inline-flex items-center justify-center gap-1.5 text-sm font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700/70 hover:bg-gray-200 dark:hover:bg-gray-700 py-2.5 px-4 rounded-xl transition-colors"
           >
             <Home size={16} />
-            トップページへ戻る
+            トップへ戻る
           </Link>
         </div>
         

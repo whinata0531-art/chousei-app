@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, Settings } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
 import {
@@ -33,11 +33,11 @@ export default function SettingsPage() {
   const [user, setUser] = useState<any>(null);
 
   const [routine, setRoutine] = useState<WeeklyRoutine>(EMPTY_ROUTINE);
+  const [savedRoutine, setSavedRoutine] = useState<WeeklyRoutine>(EMPTY_ROUTINE);
   const [routineMemory, setRoutineMemory] = useState<Record<number, RoutineSlot[]>>({});
   const [isDetailedMode, setIsDetailedMode] = useState(false);
   const [isShiftOpen, setIsShiftOpen] = useState(false);
   const [isBulkOpen, setIsBulkOpen] = useState(false);
-  const [saveBadge, setSaveBadge] = useState<'idle' | 'saved'>('idle');
   const { toast, showToast } = useToast('success');
 
   // まとめてシフト追加用の状態
@@ -70,6 +70,7 @@ export default function SettingsPage() {
           if (typeof parsed[0] !== 'string') {
             localRoutine = parsed;
             setRoutine(parsed);
+            setSavedRoutine(parsed);
           }
         } catch {}
       }
@@ -91,6 +92,7 @@ export default function SettingsPage() {
       } else if (remoteRoutine && hasAnyRoutineSlot(remoteRoutine)) {
         activeRoutine = remoteRoutine;
         setRoutine(remoteRoutine);
+        setSavedRoutine(remoteRoutine);
         localStorage.setItem('weeklyRoutine', JSON.stringify(remoteRoutine));
       }
 
@@ -155,15 +157,26 @@ export default function SettingsPage() {
     };
   }, []);
 
-  const saveRoutine = (newRoutine: WeeklyRoutine) => {
-    setRoutine(newRoutine);
-    localStorage.setItem('weeklyRoutine', JSON.stringify(newRoutine));
+  const isDirty = useMemo(
+    () => JSON.stringify(routine) !== JSON.stringify(savedRoutine),
+    [routine, savedRoutine]
+  );
+
+  const handleSaveRoutine = () => {
+    for (let dow = 0; dow <= 6; dow++) {
+      const slots = routine[dow] || [];
+      if (slots.some(s => !s.isAllDay && (!s.start || !s.end || isInvalidTimeRange(s.start, s.end)))) {
+        showToast('終了時刻が開始時刻より前になっている枠があります', 'error');
+        return;
+      }
+    }
+    localStorage.setItem('weeklyRoutine', JSON.stringify(routine));
     const guestId = deviceGuestId || localStorage.getItem('deviceGuestId') || '';
     if (guestId) {
-      void syncRoutineToSupabase(supabase, guestId, newRoutine);
+      void syncRoutineToSupabase(supabase, guestId, routine);
     }
-    setSaveBadge('saved');
-    setTimeout(() => setSaveBadge('idle'), 2000);
+    setSavedRoutine(routine);
+    showToast('固定シフトを保存しました', 'success');
   };
 
   const handleModeChange = (nextDetailed: boolean) => {
@@ -186,8 +199,8 @@ export default function SettingsPage() {
       for (let dow = 0; dow <= 6; dow++) {
         normalized[dow] = (routine[dow] || []).map(s => ({ ...s, status: 'batsu' }));
       }
-      saveRoutine(normalized);
-      showToast('登録済みの枠をすべて予定あり（×）に統一しました', 'info');
+      setRoutine(normalized);
+      showToast('全枠を × に変更しました。「保存」を押すと確定します', 'info');
     }
 
     setBulkStatus('batsu');
@@ -210,10 +223,10 @@ export default function SettingsPage() {
       const currentTimes = (routine[dow] || []).filter(s => !s.isAllDay);
       setRoutineMemory(prev => ({ ...prev, [dow]: currentTimes }));
       const allDaySlot: RoutineSlot = { id: generateId(), isAllDay: true, start: '', end: '', status: 'batsu' };
-      saveRoutine({ ...routine, [dow]: [allDaySlot] });
+      setRoutine({ ...routine, [dow]: [allDaySlot] });
     } else {
       const mem = routineMemory[dow];
-      saveRoutine({ ...routine, [dow]: mem && mem.length > 0 ? mem : [] });
+      setRoutine({ ...routine, [dow]: mem && mem.length > 0 ? mem : [] });
     }
   };
 
@@ -232,23 +245,29 @@ export default function SettingsPage() {
       }
     }
     const newSlot: RoutineSlot = { id: generateId(), isAllDay: false, start, end, status: 'batsu' };
-    saveRoutine({ ...routine, [dow]: [...current, newSlot] });
+    setRoutine({ ...routine, [dow]: [...current, newSlot] });
   };
 
   const updateSlot = (dow: number, id: string, field: keyof RoutineSlot, value: any) => {
     const updatedSlots = routine[dow].map(s => (s.id === id ? { ...s, [field]: value } : s));
-    saveRoutine({ ...routine, [dow]: updatedSlots });
+    setRoutine({ ...routine, [dow]: updatedSlots });
   };
 
   const removeSlot = (dow: number, id: string) => {
-    saveRoutine({ ...routine, [dow]: routine[dow].filter(s => s.id !== id) });
+    setRoutine({ ...routine, [dow]: routine[dow].filter(s => s.id !== id) });
   };
 
   const clearAllRoutine = () => {
     if (totalRoutineSlots === 0) return;
     if (!confirm('登録されている固定シフトをすべてクリアしますか？')) return;
     setRoutineMemory({});
-    saveRoutine({ 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] });
+    setRoutine(EMPTY_ROUTINE);
+    setSavedRoutine(EMPTY_ROUTINE);
+    localStorage.setItem('weeklyRoutine', JSON.stringify(EMPTY_ROUTINE));
+    const guestId = deviceGuestId || localStorage.getItem('deviceGuestId') || '';
+    if (guestId) {
+      void syncRoutineToSupabase(supabase, guestId, EMPTY_ROUTINE);
+    }
     showToast('固定シフトをすべてクリアしました', 'info');
   };
 
@@ -290,7 +309,7 @@ export default function SettingsPage() {
       }
     });
 
-    saveRoutine(nextRoutine);
+    setRoutine(nextRoutine);
     const dowText = DOW_LABELS.filter(d => bulkDows.includes(d.val))
       .map(d => d.label)
       .join('・');
@@ -316,6 +335,9 @@ export default function SettingsPage() {
         <button
           type="button"
           onClick={() => {
+            if (isDirty && !confirm('保存されていないシフトの変更があります。保存せずに戻りますか？')) {
+              return;
+            }
             const returnPath = localStorage.getItem('returnPath') || '/';
             router.push(returnPath);
           }}
@@ -323,9 +345,8 @@ export default function SettingsPage() {
         >
           <ArrowLeft size={16} /> 戻る
         </button>
-        <h1 className="text-lg sm:text-xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight whitespace-nowrap inline-flex items-center gap-1.5">
-          <Settings size={18} className="text-gray-600 dark:text-gray-300 shrink-0" />
-          <span>設定</span>
+        <h1 className="text-lg sm:text-xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight whitespace-nowrap">
+          設定
         </h1>
         <div className="w-16" />
       </div>
@@ -341,7 +362,8 @@ export default function SettingsPage() {
         setIsShiftOpen={setIsShiftOpen}
         isDetailedMode={isDetailedMode}
         onModeChange={handleModeChange}
-        saveBadge={saveBadge}
+        isDirty={isDirty}
+        onSave={handleSaveRoutine}
         onClearAll={clearAllRoutine}
         isBulkOpen={isBulkOpen}
         onToggleBulkOpen={() => setIsBulkOpen(prev => !prev)}

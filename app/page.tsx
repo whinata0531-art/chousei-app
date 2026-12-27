@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Link as LinkIcon, Share2, ChevronRight, Settings, ArrowUp, Edit3, Check, CalendarCheck2, CheckCircle2 } from 'lucide-react';
+import { Link as LinkIcon, Share2, ChevronRight, Settings, ArrowUp, Edit3, Check, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useTopPageLogic } from '@/app/hooks/useTopPageLogic';
 import CreateEventTab from '@/app/components/CreateEventTab';
@@ -69,13 +69,13 @@ export default function TopPage() {
               className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm transition-colors"
             >
               <Share2 size={18} />
-              <span>LINEやXでメンバーに共有する</span>
+              <span>リンクを共有</span>
             </button>
             <Link
               href={`/event/${logic.createdEventId}`}
               className="w-full py-3 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700 font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors"
             >
-              <span>さっそく自分で回答する</span>
+              <span>回答ページへ</span>
               <ChevronRight size={18} className="text-gray-400" />
             </Link>
             <Link
@@ -83,7 +83,7 @@ export default function TopPage() {
               className="w-full py-2.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors"
             >
               <Edit3 size={15} />
-              <span>日程や内容を修正する</span>
+              <span>内容を編集</span>
             </Link>
           </div>
         </div>
@@ -95,9 +95,8 @@ export default function TopPage() {
     <div className="max-w-xl mx-auto p-4 mt-6 pb-6 [overflow-anchor:none]">
       {toastBar}
       <div className="flex justify-between items-center px-1 mb-6">
-        <h1 className="text-xl sm:text-2xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight inline-flex items-center gap-2 whitespace-nowrap">
-          <CalendarCheck2 size={22} className="text-blue-600 dark:text-blue-400 shrink-0" />
-          <span>最強調整</span>
+        <h1 className="text-xl sm:text-2xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight whitespace-nowrap">
+          最強調整
         </h1>
         <div className="flex items-center gap-2">
           <RecentEventsModal

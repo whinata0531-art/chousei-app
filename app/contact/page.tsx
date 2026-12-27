@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Mail, Send, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Send, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 import { consumeLegalReturnPath, syncLegalReturnPathFromReferrer } from '@/lib/utils';
 
 const CATEGORIES = [
@@ -83,10 +83,6 @@ export default function ContactPage() {
 
       <div className="bg-white dark:bg-gray-900 rounded-xl shadow-md border-t-4 border-t-blue-500 p-6 sm:p-8 space-y-6">
         <div className="border-b dark:border-gray-800 pb-4">
-          <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 mb-1">
-            <Mail size={21} />
-            <span className="text-xs font-bold tracking-wider uppercase">Contact</span>
-          </div>
           <h1 className="text-2xl font-extrabold text-gray-800 dark:text-gray-100">
             お問い合わせ
           </h1>
@@ -102,7 +98,7 @@ export default function ContactPage() {
             </div>
             <div className="space-y-2">
               <h2 className="text-lg font-extrabold text-gray-800 dark:text-gray-100">
-                お問い合わせを送信しました！
+                お問い合わせを送信しました
               </h2>
               <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
                 ご連絡ありがとうございます。内容を確認のうえ、返信が必要な場合はご入力いただいたメールアドレス宛にご連絡いたします。

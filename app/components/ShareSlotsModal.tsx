@@ -46,7 +46,7 @@ export default function ShareSlotsModal({
         <div className="p-6 space-y-4">
           <div>
             <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5">
-              共有テキスト（ここで直接文字を編集・追記することもできます）
+              共有テキスト（直接編集できます）
             </label>
             <textarea
               value={shareText}
@@ -66,7 +66,7 @@ export default function ShareSlotsModal({
               }`}
             >
               {copied ? <Check size={20} /> : <Copy size={20} />}
-              {copied ? 'コピーしました！' : 'そのままコピーする'}
+              {copied ? 'コピーしました' : 'コピー'}
             </button>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -75,7 +75,7 @@ export default function ShareSlotsModal({
                 className="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all flex items-center justify-center gap-2"
               >
                 <Share2 size={18} />
-                他のアプリで共有
+                共有
               </button>
 
               <button
@@ -83,7 +83,7 @@ export default function ShareSlotsModal({
                 className="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-[#06C755] hover:bg-[#05b34c] text-white shadow-sm transition-all flex items-center justify-center gap-2"
               >
                 <Send size={18} />
-                LINEに入力して送る
+                LINEで送る
               </button>
             </div>
           </div>
@@ -93,13 +93,13 @@ export default function ShareSlotsModal({
               onClick={onBackToSelect}
               className="text-blue-600 dark:text-blue-400 font-bold hover:underline py-1"
             >
-              ← 日程を選び直す
+              ← 選び直す
             </button>
             <button
               onClick={onCloseAll}
               className="text-gray-500 dark:text-gray-400 hover:text-gray-700 font-medium py-1"
             >
-              完了して閉じる
+              閉じる
             </button>
           </div>
         </div>

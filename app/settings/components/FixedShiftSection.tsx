@@ -4,11 +4,7 @@ import {
   CalendarDays,
   Trash2,
   Plus,
-  CloudCheck,
-  Sparkles,
   Check,
-  Clock,
-  SlidersHorizontal,
   X,
   ChevronDown,
 } from 'lucide-react';
@@ -80,7 +76,8 @@ type Props = {
   setIsShiftOpen: (open: boolean) => void;
   isDetailedMode: boolean;
   onModeChange: (detailed: boolean) => void;
-  saveBadge: 'idle' | 'saved';
+  isDirty: boolean;
+  onSave: () => void;
   onClearAll: () => void;
   isBulkOpen: boolean;
   onToggleBulkOpen: () => void;
@@ -110,7 +107,8 @@ export default function FixedShiftSection({
   setIsShiftOpen,
   isDetailedMode,
   onModeChange,
-  saveBadge,
+  isDirty,
+  onSave,
   onClearAll,
   isBulkOpen,
   onToggleBulkOpen,
@@ -153,6 +151,11 @@ export default function FixedShiftSection({
                 <span className="text-[11px] font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700/80 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                   {totalRoutineSlots}枠
                 </span>
+                {isDirty && (
+                  <span className="text-[10px] font-bold text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                    未保存
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
                 毎週のバイト・授業などを自動反映
@@ -165,7 +168,7 @@ export default function FixedShiftSection({
         </button>
       ) : (
         <>
-          {/* カード最上部の追従ヘッダー（ブルーアクセントライン＋タイトル＋自動保存＋全クリア＋閉じる） */}
+          {/* カード最上部の追従ヘッダー（ブルーアクセントライン＋タイトル＋全クリア＋保存＋閉じる） */}
           <div className="sticky top-14 z-30 bg-white dark:bg-[#0a0a0a]">
             <div className="bg-white dark:bg-gray-900 border-t-4 border-t-blue-500 dark:border-t-blue-500/80 rounded-t-xl px-3.5 sm:px-5 pt-3.5 pb-3 border-b border-gray-100 dark:border-gray-800 shadow-[0_2px_4px_-2px_rgba(0,0,0,0.06)] flex items-center justify-between gap-2">
               <button
@@ -174,7 +177,6 @@ export default function FixedShiftSection({
                 aria-expanded={true}
                 className="flex items-center gap-1.5 min-w-0 text-left hover:opacity-80 transition-opacity"
               >
-                <CalendarDays className="text-blue-600 dark:text-blue-400 shrink-0" size={18} />
                 <h2 className="text-sm sm:text-base font-extrabold text-gray-800 dark:text-gray-100 whitespace-nowrap">
                   固定シフト
                 </h2>
@@ -183,28 +185,28 @@ export default function FixedShiftSection({
                 </span>
               </button>
               <div className="flex items-center gap-1.5 shrink-0">
-                <span
-                  className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full transition-colors whitespace-nowrap shrink-0 ${
-                    saveBadge === 'saved'
-                      ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
-                  }`}
-                >
-                  {saveBadge === 'saved' ? <Check size={11} /> : <CloudCheck size={11} />}
-                  <span className={totalRoutineSlots > 0 ? 'hidden sm:inline' : ''}>
-                    {saveBadge === 'saved' ? '保存しました' : '自動保存'}
-                  </span>
-                </span>
                 {totalRoutineSlots > 0 && (
                   <button
                     type="button"
                     onClick={onClearAll}
-                    className="flex items-center gap-1 px-2 py-1 text-[10px] sm:text-[11px] font-bold text-red-600 dark:text-red-400 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 border border-red-200 dark:border-red-500/30 rounded-md transition whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1 px-2 py-1 text-[11px] sm:text-xs font-bold text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border border-gray-200 dark:border-gray-700 hover:border-red-200 dark:hover:border-red-500/30 rounded-md transition whitespace-nowrap shrink-0"
                   >
                     <Trash2 size={12} />
                     <span>全クリア</span>
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={onSave}
+                  disabled={!isDirty}
+                  className={`px-3 py-1 text-[11px] sm:text-xs font-bold rounded-md transition whitespace-nowrap shrink-0 ${
+                    isDirty
+                      ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
+                      : 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 border border-gray-200 dark:border-gray-700 cursor-default'
+                  }`}
+                >
+                  {isDirty ? '保存' : '保存済み'}
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsShiftOpen(false)}
@@ -230,28 +232,26 @@ export default function FixedShiftSection({
                   role="tab"
                   aria-selected={!isDetailedMode}
                   onClick={() => onModeChange(false)}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm transition whitespace-nowrap ${
+                  className={`py-2 px-2 rounded-lg text-xs sm:text-sm transition whitespace-nowrap ${
                     !isDetailedMode
                       ? 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-300 shadow-xs font-extrabold'
                       : 'text-gray-500 dark:text-gray-400 font-bold hover:text-gray-700 dark:hover:text-gray-200'
                   }`}
                 >
-                  <Clock size={14} className="shrink-0" />
-                  <span>時間だけ入力</span>
+                  時間だけ入力
                 </button>
                 <button
                   type="button"
                   role="tab"
                   aria-selected={isDetailedMode}
                   onClick={() => onModeChange(true)}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm transition whitespace-nowrap ${
+                  className={`py-2 px-2 rounded-lg text-xs sm:text-sm transition whitespace-nowrap ${
                     isDetailedMode
                       ? 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-300 shadow-xs font-extrabold'
                       : 'text-gray-500 dark:text-gray-400 font-bold hover:text-gray-700 dark:hover:text-gray-200'
                   }`}
                 >
-                  <SlidersHorizontal size={14} className="shrink-0" />
-                  <span>◯・△も設定する</span>
+                  ◯・△も設定する
                 </button>
               </div>
 
@@ -270,9 +270,8 @@ export default function FixedShiftSection({
                 aria-expanded={isBulkOpen}
                 className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-gray-100/70 dark:hover:bg-gray-800/70 transition-colors"
               >
-                <span className="text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5 whitespace-nowrap">
-                  <Sparkles size={14} className="text-blue-500 dark:text-blue-400 shrink-0" />
-                  <span>複数の曜日にまとめて追加</span>
+                <span className="text-xs font-bold text-gray-700 dark:text-gray-200 whitespace-nowrap">
+                  一括追加
                 </span>
                 <ChevronDown
                   size={16}
@@ -286,7 +285,7 @@ export default function FixedShiftSection({
                 <div className="px-3 pb-3 pt-2.5 sm:px-3.5 sm:pb-3.5 space-y-2.5 border-t border-gray-200/70 dark:border-gray-800">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                      曜日を選択
+                      曜日
                     </span>
                     <button
                       type="button"
@@ -297,7 +296,7 @@ export default function FixedShiftSection({
                           : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800'
                       }`}
                     >
-                      平日を選択
+                      平日
                     </button>
                   </div>
 
@@ -460,9 +459,9 @@ export default function FixedShiftSection({
                               .join('・');
                             if (!isDetailedMode) return `${selectedDowText}曜日に追加する`;
                             const mark = bulkStatus === 'maru' ? '⭕️' : bulkStatus === 'sankaku' ? '🔺' : '❌';
-                            return `${selectedDowText}曜日に ${mark} で追加する`;
+                            return `${selectedDowText}曜日に ${mark} で追加`;
                           })()
-                        : '選んだ曜日にまとめて追加'}
+                        : '一括追加'}
                     </span>
                   </button>
                 </div>

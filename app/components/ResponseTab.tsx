@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
-import { CalendarCheck, CalendarDays, History, Loader2, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
+import { CalendarCheck, CalendarDays, History, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { getFixedDate, getFixedEndDate, formatSlotTime } from '@/lib/utils';
 import { getJapaneseHolidayName, getDateTextColorClass } from '@/lib/holidays';
 import { useEventLogic } from '../hooks/useEventLogic';
@@ -130,7 +130,7 @@ export default function ResponseTab({ logic }: Props) {
               className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-emerald-50 dark:bg-emerald-900/30 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-400 text-sm font-bold rounded-lg border border-emerald-200 dark:border-emerald-800/50 shadow-sm transition disabled:opacity-50 whitespace-nowrap"
             >
               <CalendarCheck size={18} className="shrink-0" />
-              <span>{logic.submitting ? '同期中...' : 'Googleカレンダーから自動反映'}</span>
+              <span>{logic.submitting ? '同期中...' : 'Googleカレンダー反映'}</span>
             </button>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -138,18 +138,18 @@ export default function ResponseTab({ logic }: Props) {
               onClick={logic.applyWeeklyRoutine}
               className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm font-bold rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs transition whitespace-nowrap"
             >
-              <CalendarDays size={18} className="shrink-0 text-blue-600 dark:text-blue-400" /> 設定したシフトを反映
+              <CalendarDays size={18} className="shrink-0 text-blue-600 dark:text-blue-400" /> 固定シフトを反映
             </button>
             {Object.keys(logic.pastAvailabilities).length > 0 ? (
               <button
                 onClick={logic.applySmartCopy}
                 className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 text-blue-700 dark:text-blue-400 text-sm font-bold rounded-lg border border-blue-200 dark:border-blue-800/50 shadow-sm transition whitespace-nowrap"
               >
-                <History size={18} className="shrink-0" /> 他の予定からコピー
+                <History size={18} className="shrink-0" /> 過去の回答をコピー
               </button>
             ) : (
               <div className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-gray-50 dark:bg-gray-800 text-gray-400 dark:text-gray-500 text-xs font-bold rounded-lg border border-gray-200 dark:border-gray-700 whitespace-nowrap">
-                <History size={16} className="shrink-0" /> 過去の予定はありません
+                <History size={16} className="shrink-0" /> 過去の回答なし
               </div>
             )}
           </div>
@@ -172,7 +172,7 @@ export default function ResponseTab({ logic }: Props) {
           {isBulkOpen && (
             <div className="mt-2 p-3 bg-gray-50 dark:bg-gray-800/80 rounded-xl border border-gray-200 dark:border-gray-700 space-y-3 animate-fade-in">
               <div>
-                <p className="text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1.5">すべての枠をまとめて変更</p>
+                <p className="text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1.5">全枠</p>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
@@ -199,7 +199,7 @@ export default function ResponseTab({ logic }: Props) {
               </div>
 
               <div className="pt-2.5 border-t border-gray-200 dark:border-gray-700">
-                <p className="text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-2">曜日を選んでまとめて変更</p>
+                <p className="text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-2">曜日ごと</p>
                 <div className="grid grid-cols-7 gap-1.5 mb-2">
                   {DOW_ITEMS.map(dow => {
                     const exists = availableDows.has(dow.val);
@@ -234,25 +234,25 @@ export default function ResponseTab({ logic }: Props) {
                     type="button"
                     disabled={selectedBulkDows.length === 0}
                     onClick={() => handleBulkSetByDows('maru')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="py-1.5 px-2 text-sm font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                   >
-                    選択曜日 ⭕️
+                    ⭕️
                   </button>
                   <button
                     type="button"
                     disabled={selectedBulkDows.length === 0}
                     onClick={() => handleBulkSetByDows('sankaku')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="py-1.5 px-2 text-sm font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                   >
-                    選択曜日 🔺
+                    🔺
                   </button>
                   <button
                     type="button"
                     disabled={selectedBulkDows.length === 0}
                     onClick={() => handleBulkSetByDows('batsu')}
-                    className="py-1.5 px-2 text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="py-1.5 px-2 text-sm font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-md shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                   >
-                    選択曜日 ❌
+                    ❌
                   </button>
                 </div>
               </div>
@@ -278,9 +278,6 @@ export default function ResponseTab({ logic }: Props) {
                   >
                     <span>{group.label}</span>
                     {holidayName && <span className="text-[10px] font-extrabold">祝</span>}
-                  </span>
-                  <span className="text-[11px] font-bold text-gray-400 dark:text-gray-500 whitespace-nowrap">
-                    ({group.slots.length})
                   </span>
                 </div>
                 <div className="flex items-center gap-0.5 bg-gray-100/90 dark:bg-gray-800/90 p-0.5 rounded-md shrink-0 pointer-events-auto">
@@ -380,8 +377,8 @@ export default function ResponseTab({ logic }: Props) {
           disabled={logic.submitting}
           className="w-full py-4 bg-blue-600 text-white font-bold text-lg rounded-xl shadow-lg hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
-          {logic.submitting ? <Loader2 size={22} className="animate-spin" /> : <CheckCircle2 size={22} />}
-          {logic.submitting ? '送信中...' : '回答を送信する'}
+          {logic.submitting && <Loader2 size={20} className="animate-spin" />}
+          {logic.submitting ? '送信中...' : '回答を送信'}
         </button>
       </div>
 
@@ -401,8 +398,8 @@ export default function ResponseTab({ logic }: Props) {
             tabIndex={logic.showScrollTop ? 0 : -1}
             className="w-full py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold text-base rounded-xl shadow-md transition-all disabled:opacity-50 flex items-center justify-center gap-2"
           >
-            {logic.submitting ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />}
-            {logic.submitting ? '送信中...' : '回答を送信する'}
+            {logic.submitting && <Loader2 size={18} className="animate-spin" />}
+            {logic.submitting ? '送信中...' : '回答を送信'}
           </button>
         </div>
       </div>

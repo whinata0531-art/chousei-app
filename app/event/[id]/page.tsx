@@ -2,7 +2,7 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { Settings, Home, ArrowUp, Edit3, Loader2, Share2, Check, ClipboardEdit, BarChart3 } from 'lucide-react';
+import { Settings, Home, ArrowUp, Edit3, Loader2, Share2, Check } from 'lucide-react';
 import { useEventLogic } from '../../hooks/useEventLogic';
 import { buildShortEventUrl, copyTextToClipboard } from '@/lib/utils';
 
@@ -51,7 +51,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
         <Loader2 size={36} className="animate-spin text-blue-600 dark:text-blue-400" />
-        <p className="text-sm font-bold tracking-wide">イベント情報を読み込み中...</p>
+        <p className="text-sm font-bold tracking-wide">読み込み中...</p>
       </div>
     );
   }
@@ -68,7 +68,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
       {/* 〜〜 ヘッダー部分 〜〜 */}
       <div className="flex justify-between items-center mb-6">
         <Link href="/" className="flex items-center gap-1 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors shadow-sm">
-          <Home size={16} /> トップへ
+          <Home size={16} /> トップ
         </Link>
         <div className="flex items-center gap-2">
           <RecentEventsModal
@@ -115,7 +115,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 hover:bg-blue-50 hover:text-blue-600 dark:bg-gray-800 dark:hover:bg-gray-700 dark:hover:text-blue-400 rounded-full border border-gray-200 dark:border-gray-700 transition shadow-xs"
           >
             <Edit3 size={14} />
-            <span>日程・内容を編集する</span>
+            <span>編集</span>
           </Link>
         </div>
       </div>
@@ -124,13 +124,11 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
       <div className="sticky top-0 z-30 bg-white dark:bg-[#0a0a0a] pt-2 -mx-4 px-4 will-change-transform">
         <div className="pb-3">
           <div className="flex h-11 bg-gray-200 dark:bg-gray-800 rounded-lg p-1 shadow-sm">
-            <button onClick={() => logic.setActiveTab('response')} className={`flex-1 text-sm font-bold rounded-md transition-all flex items-center justify-center gap-1.5 ${logic.activeTab === 'response' ? 'bg-white dark:bg-gray-700 shadow text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}>
-              <ClipboardEdit size={15} className="shrink-0" />
-              <span>回答</span>
+            <button onClick={() => logic.setActiveTab('response')} className={`flex-1 text-sm font-bold rounded-md transition-all flex items-center justify-center ${logic.activeTab === 'response' ? 'bg-white dark:bg-gray-700 shadow text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}>
+              回答
             </button>
-            <button onClick={() => logic.setActiveTab('result')} className={`flex-1 text-sm font-bold rounded-md transition-all flex items-center justify-center gap-1.5 ${logic.activeTab === 'result' ? 'bg-white dark:bg-gray-700 shadow text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}>
-              <BarChart3 size={15} className="shrink-0" />
-              <span>集計</span>
+            <button onClick={() => logic.setActiveTab('result')} className={`flex-1 text-sm font-bold rounded-md transition-all flex items-center justify-center ${logic.activeTab === 'result' ? 'bg-white dark:bg-gray-700 shadow text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}>
+              集計
             </button>
           </div>
         </div>

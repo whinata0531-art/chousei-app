@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, FileText } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { consumeLegalReturnPath, syncLegalReturnPathFromReferrer } from '@/lib/utils';
 
 export default function TermsPage() {
@@ -34,10 +34,6 @@ export default function TermsPage() {
 
       <div className="bg-white dark:bg-gray-900 rounded-xl shadow-md border-t-4 border-t-blue-500 p-6 sm:p-8 space-y-6">
         <div className="border-b dark:border-gray-800 pb-4">
-          <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 mb-1">
-            <FileText size={22} />
-            <span className="text-xs font-bold tracking-wider uppercase">Terms of Service</span>
-          </div>
           <h1 className="text-2xl font-extrabold text-gray-800 dark:text-gray-100">利用規約</h1>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
             日程調整サービス「最強調整」（以下「本サービス」）のご利用条件

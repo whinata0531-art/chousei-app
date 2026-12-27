@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ShieldCheck, CalendarCheck, Lock, Database } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { consumeLegalReturnPath, syncLegalReturnPathFromReferrer } from '@/lib/utils';
 
 export default function PrivacyPolicyPage() {
@@ -34,10 +34,6 @@ export default function PrivacyPolicyPage() {
 
       <div className="bg-white dark:bg-gray-900 rounded-xl shadow-md border-t-4 border-t-blue-500 p-6 sm:p-8 space-y-7">
         <div className="border-b dark:border-gray-800 pb-4">
-          <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 mb-1">
-            <ShieldCheck size={22} />
-            <span className="text-xs font-bold tracking-wider uppercase">Privacy Policy</span>
-          </div>
           <h1 className="text-2xl font-extrabold text-gray-800 dark:text-gray-100">
             プライバシーポリシー
           </h1>
@@ -47,8 +43,7 @@ export default function PrivacyPolicyPage() {
         </div>
 
         <section className="space-y-2.5 text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-          <h2 className="text-base font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-            <Database size={17} className="text-blue-500 shrink-0" />
+          <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
             1. 取得する情報と利用目的
           </h2>
           <p>本サービスでは、日程調整機能の提供および利便性向上のために、以下の情報を取り扱います。</p>
@@ -69,8 +64,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2.5 text-sm text-gray-700 dark:text-gray-300 leading-relaxed bg-blue-50/70 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/40 rounded-xl p-4">
-          <h2 className="text-base font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-            <CalendarCheck size={17} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
             2. Googleカレンダーデータの取り扱い（重要）
           </h2>
           <p>
@@ -106,8 +100,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2 text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-          <h2 className="text-base font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-            <Lock size={17} className="text-blue-500 shrink-0" />
+          <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
             3. データの保護・管理および連携解除
           </h2>
           <p className="text-gray-600 dark:text-gray-400">

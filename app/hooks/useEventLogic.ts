@@ -544,7 +544,7 @@ export function useEventLogic(eventId: string) {
   };
 
   const handleSubmit = async () => {
-    if (!guestName) return showToast('お名前を入力してください！', 'error');
+    if (!guestName) return showToast('お名前を入力してください', 'error');
     setSubmitting(true);
 
     const [{ data: { session } }, { data: existingUsers }] = await Promise.all([

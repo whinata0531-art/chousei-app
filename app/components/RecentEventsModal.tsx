@@ -44,7 +44,7 @@ export default function RecentEventsModal({ recentEvents, onRemove, currentEvent
               <div className="flex items-center gap-2 text-blue-700 dark:text-blue-400">
                 <History size={20} />
                 <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
-                  最近見た・調整中のイベント
+                  最近のイベント
                 </h2>
               </div>
               <button
@@ -61,7 +61,7 @@ export default function RecentEventsModal({ recentEvents, onRemove, currentEvent
               {recentEvents.length === 0 ? (
                 <div className="text-center py-8 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
                   <p className="text-sm text-gray-500 dark:text-gray-400 font-bold">
-                    まだ閲覧したイベントの履歴がありません
+                    履歴はありません
                   </p>
                 </div>
               ) : (

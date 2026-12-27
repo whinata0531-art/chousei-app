@@ -30,12 +30,10 @@ export function useTopPageLogic() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   
-  const [dayBlocks, setDayBlocks] = useState<DayBlock[]>([
-    { id: generateId(), date: format(new Date(), 'yyyy-MM-dd'), isAllDay: false, isExpanded: true, times: [{ id: generateId(), start: '', end: '' }] }
-  ]);
+  const [dayBlocks, setDayBlocks] = useState<DayBlock[]>([]);
 
   const [dayMemory, setDayMemory] = useState<Record<string, { isAllDay: boolean; times: TimeSlot[] }>>({});
-  const [showCalendar, setShowCalendar] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(true);
   const [calendarMonth, setCalendarMonth] = useState(startOfMonth(new Date()));
 
   const [createdEventId, setCreatedEventId] = useState<string | null>(null);
@@ -44,13 +42,20 @@ export function useTopPageLogic() {
 
   const [isBulkOpen, setIsBulkOpen] = useState(false);
 
-  const [bulkStartDate, setBulkStartDate] = useState('');
-  const [bulkEndDate, setBulkEndDate] = useState('');
+  const [bulkStartDate, setBulkStartDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  const [bulkEndDate, setBulkEndDate] = useState(() => format(addDays(new Date(), 7), 'yyyy-MM-dd'));
   const [selectedDows, setSelectedDows] = useState<number[]>([]);
   const [bulkStart, setBulkStart] = useState('12:00');
   const [bulkEnd, setBulkEnd] = useState('18:00');
   const [bulkInterval, setBulkInterval] = useState('120');
   const [bulkIsAllDay, setBulkIsAllDay] = useState(false);
+
+  const updateBulkStartDate = (val: string) => {
+    setBulkStartDate(val);
+    if (val && (!bulkEndDate || val > bulkEndDate)) {
+      setBulkEndDate(val);
+    }
+  };
 
   const [deviceGuestId, setDeviceGuestId] = useState('');
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -98,14 +103,69 @@ export function useTopPageLogic() {
     await removeRecentEventByGuest(e, eventId, deviceGuestId);
   };
 
-  const addDayBlock = (dateStr: string = format(new Date(), 'yyyy-MM-dd')) => {
+  const buildNewDayBlock = (dateStr: string): DayBlock => {
     const mem = dayMemory[dateStr];
-    const newBlock: DayBlock = { 
-      id: generateId(), date: dateStr, 
-      isAllDay: mem ? mem.isAllDay : false, isExpanded: true, 
-      times: mem ? mem.times : [{ id: generateId(), start: '', end: '' }] 
+    if (mem) {
+      return {
+        id: generateId(),
+        date: dateStr,
+        isAllDay: mem.isAllDay,
+        isExpanded: true,
+        times: mem.times.map(t => ({ ...t, id: generateId() })),
+      };
+    }
+    const lastTemplate = [...dayBlocks]
+      .reverse()
+      .find(b => b.isAllDay || b.times.some(t => t.start && t.end));
+    if (lastTemplate) {
+      const validTimes = lastTemplate.times.filter(t => t.start && t.end);
+      return {
+        id: generateId(),
+        date: dateStr,
+        isAllDay: lastTemplate.isAllDay,
+        isExpanded: true,
+        times:
+          validTimes.length > 0
+            ? validTimes.map(t => ({ id: generateId(), start: t.start, end: t.end }))
+            : [{ id: generateId(), start: '19:00', end: '21:00' }],
+      };
+    }
+    return {
+      id: generateId(),
+      date: dateStr,
+      isAllDay: false,
+      isExpanded: true,
+      times: [{ id: generateId(), start: '19:00', end: '21:00' }],
     };
+  };
+
+  const addDayBlock = (dateStr: string = format(new Date(), 'yyyy-MM-dd')) => {
+    const newBlock = buildNewDayBlock(dateStr);
     setDayBlocks([...dayBlocks, newBlock].sort((a, b) => a.date.localeCompare(b.date)));
+  };
+
+  const copyDayBlockToAll = (sourceBlockId: string) => {
+    const source = dayBlocks.find(b => b.id === sourceBlockId);
+    if (!source) return;
+    const validTimes = source.times.filter(t => t.start && t.end);
+    if (!source.isAllDay && validTimes.length === 0) {
+      showToast('コピーする時間枠を入力してください', 'info');
+      return;
+    }
+    setDayBlocks(
+      dayBlocks.map(b =>
+        b.id === sourceBlockId
+          ? b
+          : {
+              ...b,
+              isAllDay: source.isAllDay,
+              times: source.isAllDay
+                ? b.times
+                : validTimes.map(t => ({ id: generateId(), start: t.start, end: t.end })),
+            }
+      )
+    );
+    showToast('すべての候補日に同じ時間をコピーしました', 'success');
   };
 
   const removeDayBlock = (blockId: string) => {
@@ -137,10 +197,10 @@ export function useTopPageLogic() {
     setDayBlocks(dayBlocks.map(b => {
       if (b.id === blockId) {
         const lastTime = b.times[b.times.length - 1];
-        let newStart = '12:00'; let newEnd = '14:00';
+        let newStart = '19:00'; let newEnd = '21:00';
         if (lastTime && lastTime.end) {
           newStart = lastTime.end;
-          try { newEnd = format(addMinutes(new Date(`2000-01-01T${newStart}`), 120), 'HH:mm'); } catch (e) { newEnd = '23:59'; }
+          try { newEnd = format(addMinutes(new Date(`2000-01-01T${newStart}`), 120), 'HH:mm'); } catch { newEnd = '23:59'; }
         }
         return { ...b, times: [...b.times, { id: generateId(), start: newStart, end: newEnd }] };
       }
@@ -162,12 +222,7 @@ export function useTopPageLogic() {
       setDayMemory(prev => ({ ...prev, [dateStr]: { isAllDay: block.isAllDay, times: block.times } }));
       setDayBlocks(dayBlocks.filter(b => b.date !== dateStr));
     } else {
-      const mem = dayMemory[dateStr];
-      const newBlock: DayBlock = {
-        id: generateId(), date: dateStr,
-        isAllDay: mem ? mem.isAllDay : false, isExpanded: true,
-        times: mem ? mem.times : [{ id: generateId(), start: '', end: '' }]
-      };
+      const newBlock = buildNewDayBlock(dateStr);
       const newBlocks = [...dayBlocks, newBlock];
       newBlocks.sort((a, b) => a.date.localeCompare(b.date));
       setDayBlocks(newBlocks);
@@ -202,6 +257,16 @@ export function useTopPageLogic() {
   };
 
   const toggleDow = (val: number) => { setSelectedDows(prev => prev.includes(val) ? prev.filter(d => d !== val) : [...prev, val]); };
+  const toggleWeekdays = () => {
+    const weekdays = [1, 2, 3, 4, 5];
+    const allSelected = weekdays.every(d => selectedDows.includes(d)) && selectedDows.length === 5;
+    setSelectedDows(allSelected ? [] : weekdays);
+  };
+  const toggleWeekends = () => {
+    const weekends = [0, 6];
+    const allSelected = weekends.every(d => selectedDows.includes(d)) && selectedDows.length === 2;
+    setSelectedDows(allSelected ? [] : weekends);
+  };
   const toggleEveryday = () => { if (selectedDows.length === 7) setSelectedDows([]); else setSelectedDows([0, 1, 2, 3, 4, 5, 6]); };
 
   const generateBulkSlots = () => {
@@ -225,7 +290,11 @@ export function useTopPageLogic() {
       return;
     }
 
-    const interval = parseInt(bulkInterval);
+    const interval = parseInt(bulkInterval, 10);
+    if (!bulkIsAllDay && (!interval || interval <= 0)) {
+      showToast('1枠の長さを設定してください', 'info');
+      return;
+    }
     const newBlocks: DayBlock[] = dayBlocks.map(b => ({ ...b, times: [...b.times] }));
     let addedCount = 0;
 
@@ -291,12 +360,13 @@ export function useTopPageLogic() {
       return;
     }
     newBlocks.sort((a, b) => a.date.localeCompare(b.date));
-    setDayBlocks(newBlocks.filter(b => b.date !== format(new Date(), 'yyyy-MM-dd') || b.times.some(t => t.start && t.end) || b.isAllDay));
+    setDayBlocks(newBlocks);
     setIsBulkOpen(false);
+    showToast('条件に合う枠を追加しました', 'success');
   };
 
-  const handleCreate = async () => {
-    // 🚀 【追加】ボタンを押した瞬間に、現在のURLから直接バンド名を引っこ抜く！！
+  const handleCreate = async (overrideTitle?: string) => {
+    const effectiveTitle = (overrideTitle ?? title).trim();
     const urlParams = new URLSearchParams(window.location.search);
     const bandName = urlParams.get('band');
     const flatSlotsToSubmit: { startAt: string, endAt: string }[] = [];
@@ -322,20 +392,19 @@ export function useTopPageLogic() {
       showToast('開始時刻より終了時刻が前になっている枠があります。時刻を確認してください', 'error');
       return;
     }
-    if (!title || flatSlotsToSubmit.length === 0) {
+    if (!effectiveTitle || flatSlotsToSubmit.length === 0) {
       showToast('タイトルと、少なくとも1つの有効な時間枠を入力してください', 'error');
       return;
     }
     setLoading(true);
 
-    // 💡 ③ insertの中に `band_name` を追加！！
     const { data: eventData, error: eventError } = await supabase
       .from('events')
       .insert([{ 
-        title, 
+        title: effectiveTitle, 
         description, 
         host_id: deviceGuestId,
-        band_name: bandName // 👈 ここに受け取ったバンド名を入れる！！
+        band_name: bandName
      }])
      .select('id')
      .single();
@@ -349,11 +418,11 @@ export function useTopPageLogic() {
     const slotsToInsert = flatSlotsToSubmit.map(s => ({ event_id: eventData.id, start_at: `${s.startAt}:00+00:00`, end_at: `${s.endAt}:00+00:00` }));
 
     await supabase.from('slots').insert(slotsToInsert);
-    const updatedHistory = [{ title, slots: flatSlotsToSubmit }, ...hostHistory.filter(h => h.title !== title)].slice(0, 5);
+    const updatedHistory = [{ title: effectiveTitle, slots: flatSlotsToSubmit }, ...hostHistory.filter(h => h.title !== effectiveTitle)].slice(0, 5);
     localStorage.setItem('hostEventHistory', JSON.stringify(updatedHistory));
     setHostHistory(updatedHistory);
 
-    await supabase.from('user_recent_events').upsert({ guest_id: deviceGuestId, event_id: eventData.id, event_title: title, accessed_at: Date.now() }, { onConflict: 'guest_id,event_id' });
+    await supabase.from('user_recent_events').upsert({ guest_id: deviceGuestId, event_id: eventData.id, event_title: effectiveTitle, accessed_at: Date.now() }, { onConflict: 'guest_id,event_id' });
     await fetchRecentEvents(deviceGuestId);
 
     setCreatedEventId(eventData.id);
@@ -390,13 +459,13 @@ export function useTopPageLogic() {
     title, setTitle, description, setDescription,
     dayBlocks, showCalendar, setShowCalendar, calendarMonth, setCalendarMonth,
     createdEventId, loading, hostHistory, recentEvents,
-    isBulkOpen, setIsBulkOpen, bulkStartDate, setBulkStartDate, bulkEndDate, setBulkEndDate,
+    isBulkOpen, setIsBulkOpen, bulkStartDate, setBulkStartDate, updateBulkStartDate, bulkEndDate, setBulkEndDate,
     selectedDows, bulkStart, setBulkStart, bulkEnd, setBulkEnd, bulkInterval, setBulkInterval,
     bulkIsAllDay, setBulkIsAllDay, showScrollTop, DOW_LABELS, toast, showToast,
     calendarDays, paddingDays, totalSlotsCount,
     removeRecentEvent, addDayBlock, removeDayBlock, clearAllDayBlocks, updateDayBlockDate,
-    toggleDayExpanded, toggleDayAllDay, addTimeSlot, removeTimeSlot, updateTimeSlot,
-    toggleCalendarDate, loadFromHistory, toggleDow, toggleEveryday, generateBulkSlots,
+    copyDayBlockToAll, toggleDayExpanded, toggleDayAllDay, addTimeSlot, removeTimeSlot, updateTimeSlot,
+    toggleCalendarDate, loadFromHistory, toggleDow, toggleWeekdays, toggleWeekends, toggleEveryday, generateBulkSlots,
     handleCreate, handleShare, scrollToTop,
   };
 }

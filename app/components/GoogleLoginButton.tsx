@@ -2,7 +2,7 @@
 
 import { supabase } from '../../lib/supabase';
 
-export default function GoogleLoginButton({ label = 'Googleでログインして連携' }: { label?: string }) {
+export default function GoogleLoginButton({ label = 'Google でログイン' }: { label?: string }) {
   const loginWithGoogle = async () => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',

@@ -31,7 +31,7 @@ export default function EventNotFoundCard() {
           className="w-full inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white py-3 px-4 rounded-xl font-bold transition-colors shadow-md"
         >
           <Home size={18} />
-          <span>トップページへ戻る</span>
+          <span>トップへ戻る</span>
         </Link>
       </div>
     </div>

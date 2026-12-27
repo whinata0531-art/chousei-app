@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
-import { ChevronDown, ChevronRight, Share2, CheckSquare, Square, BarChart3, Users, Star } from 'lucide-react';
+import { ChevronDown, ChevronRight, Share2, CheckSquare, Square, Star } from 'lucide-react';
 import { getFixedDate, getFixedEndDate, formatSlotTime } from '@/lib/utils';
 import { getJapaneseHolidayName, getDateTextColorClass } from '@/lib/holidays';
 import { useEventLogic } from '../hooks/useEventLogic';
@@ -182,9 +182,8 @@ export default function ResultTab({ logic }: Props) {
           <div className="sticky top-16 z-20 -mx-2 px-2 bg-white dark:bg-[#0a0a0a] will-change-transform">
             <div className="bg-white dark:bg-gray-900 border-t-4 border-t-blue-500 dark:border-t-blue-500 px-6 py-4 border-b border-b-gray-200 dark:border-b-gray-700 shadow-sm rounded-t-xl">
               <button onClick={() => logic.setIsSummaryOpen(!logic.isSummaryOpen)} className="w-full flex items-center justify-between focus:outline-none">
-                <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-                  <BarChart3 size={20} className="text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span>日程ごとの集計</span>
+                <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">
+                  日程ごとの集計
                 </h2>
                 <div className="p-1 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 transition-colors">
                   {logic.isSummaryOpen ? <ChevronDown size={20} className="text-gray-600 dark:text-gray-300" /> : <ChevronRight size={20} className="text-gray-600 dark:text-gray-300" />}
@@ -227,7 +226,7 @@ export default function ResultTab({ logic }: Props) {
                   }`}
                 >
                   <Share2 size={16} />
-                  {isShareSelectMode ? '選択をやめる' : '候補日程を共有'}
+                  {isShareSelectMode ? 'キャンセル' : '日程を共有'}
                 </button>
               </div>
 
@@ -364,9 +363,8 @@ export default function ResultTab({ logic }: Props) {
       </div>
 
         <div className="bg-white dark:bg-gray-900 rounded-xl shadow p-6 overflow-hidden">
-          <h2 className="text-xl font-bold mb-4 dark:text-gray-100 flex items-center gap-2">
-            <Users size={20} className="text-blue-600 dark:text-blue-400 shrink-0" />
-            <span>回答者マトリックス</span>
+          <h2 className="text-xl font-bold mb-4 dark:text-gray-100">
+            回答者マトリックス
           </h2>
           {logic.matrix.length === 0 ? (
             <p className="text-gray-500">まだ回答がありません。</p>
