@@ -4,25 +4,22 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { addMinutes, format, addDays, startOfMonth, endOfMonth, eachDayOfInterval, subMonths, addMonths, isSameDay } from 'date-fns';
 import {
-  getFixedDate,
   generateId,
+  getOrCreateDeviceGuestId,
   copyTextToClipboard,
   buildSlotDateRange,
   isOvernightTimeRange,
   isInvalidTimeRange,
 } from '@/lib/utils';
+import { useToast } from './useToast';
+import { useRecentEvents } from './useRecentEvents';
 
-// 💡 型定義（一旦ここにまとめておくね！）
 export type HistoryItem = { title: string; slots: { startAt: string; endAt: string }[] };
-export type ConfirmedSchedule = { id: string; event_id: string; start_at: string; end_at: string; eventTitle: string };
 export type RecentEvent = { id: string; title: string; lastAccessed: number };
 export type TimeSlot = { id: string; start: string; end: string };
 export type DayBlock = { id: string; date: string; isAllDay: boolean; isExpanded: boolean; times: TimeSlot[] };
 
 export function useTopPageLogic() {
-  const [activeTab, setActiveTab] = useState<'create' | 'my-schedule'>('create');
-  
-  // 💡 ① ここに追加！エラー強制発動用のスイッチ
   const [serverError, setServerError] = useState<Error | null>(null);
 
   // 💡 ② ここに追加！スイッチがオンになったらドカンと爆発させる！💥
@@ -45,10 +42,6 @@ export function useTopPageLogic() {
   const [loading, setLoading] = useState(false);
   const [hostHistory, setHostHistory] = useState<HistoryItem[]>([]);
 
-  const [mySchedules, setMySchedules] = useState<ConfirmedSchedule[]>([]);
-  const [fetchingSchedules, setFetchingSchedules] = useState(false);
-  const [recentEvents, setRecentEvents] = useState<RecentEvent[]>([]);
-
   const [isBulkOpen, setIsBulkOpen] = useState(false);
 
   const [bulkStartDate, setBulkStartDate] = useState('');
@@ -57,18 +50,16 @@ export function useTopPageLogic() {
   const [bulkStart, setBulkStart] = useState('12:00');
   const [bulkEnd, setBulkEnd] = useState('18:00');
   const [bulkInterval, setBulkInterval] = useState('120');
-  const [bulkIsAllDay, setBulkIsAllDay] = useState(false); 
+  const [bulkIsAllDay, setBulkIsAllDay] = useState(false);
 
   const [deviceGuestId, setDeviceGuestId] = useState('');
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
-
-  const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => {
-      setToast(prev => (prev?.message === message ? null : prev));
-    }, 3200);
-  };
+  const { toast, showToast } = useToast('success');
+  const {
+    recentEvents,
+    fetchRecentEvents: fetchRecentEventsBase,
+    removeRecentEvent: removeRecentEventByGuest,
+  } = useRecentEvents();
 
   const DOW_LABELS = [
     { label: '日', val: 0 }, { label: '月', val: 1 }, { label: '火', val: 2 },
@@ -80,14 +71,10 @@ export function useTopPageLogic() {
       const saved = localStorage.getItem('hostEventHistory');
       if (saved) setHostHistory(JSON.parse(saved));
       
-      let currentGuestId = localStorage.getItem('deviceGuestId');
-      if (!currentGuestId) {
-        currentGuestId = generateId();
-        localStorage.setItem('deviceGuestId', currentGuestId);
-      }
+      const currentGuestId = getOrCreateDeviceGuestId();
       setDeviceGuestId(currentGuestId);
-      
-      fetchRecentEvents(currentGuestId);
+
+      void fetchRecentEventsBase(currentGuestId, setServerError);
 
       const scrollContainer = document.getElementById('app-scroll-container');
       if (scrollContainer) scrollContainer.scrollTop = 0;
@@ -104,74 +91,11 @@ export function useTopPageLogic() {
   }, []);
 
   const fetchRecentEvents = async (guestId: string) => {
-    // 💡 dataだけでなく、errorも受け取るようにする！
-    const { data, error } = await supabase.from('user_recent_events').select('*').eq('guest_id', guestId).order('accessed_at', { ascending: false }).limit(10);
-    
-    // 💡 もしエラーだったら、さっきのスイッチをオンにする！
-    if (error) {
-      setServerError(new Error('履歴の取得に失敗しました: ' + error.message));
-      return; // ここで処理ストップ
-    }
-
-    if (data) setRecentEvents(data.map((d: any) => ({ id: d.event_id, title: d.event_title, lastAccessed: d.accessed_at })));
-  };
-
-  const fetchMySchedules = async (guestId: string) => {
-    setFetchingSchedules(true);
-    // 💡 resDataだけでなく、resErrorも受け取る！
-    const { data: resData, error: resError } = await supabase.from('responses').select('id, event_id').eq('guest_id', guestId);
-
-    // 💡 もしエラーだったら、スイッチをオン！
-    if (resError) {
-      setServerError(new Error('スケジュールの取得に失敗しました: ' + resError.message));
-      setFetchingSchedules(false);
-      return;
-    }
-    
-    if (!resData || resData.length === 0) { setFetchingSchedules(false); return; }
-
-    const resIds = resData.map(r => r.id);
-    const candidateEventIds = [...new Set(resData.map(r => r.event_id))];
-
-    // まず回答済みイベントの中から「仮確定（is_confirmed = true）」の日程だけを取得する（1000件制限＆URL長制限の回避）
-    const { data: confirmedSlotsData } = await supabase
-      .from('slots')
-      .select('*')
-      .in('event_id', candidateEventIds)
-      .eq('is_confirmed', true);
-    if (!confirmedSlotsData || confirmedSlotsData.length === 0) { setFetchingSchedules(false); return; }
-
-    const confirmedSlotIds = confirmedSlotsData.map(s => s.id);
-    const { data: avails } = await supabase
-      .from('availabilities')
-      .select('slot_id, status')
-      .in('response_id', resIds)
-      .in('slot_id', confirmedSlotIds)
-      .in('status', ['maru', 'sankaku']);
-    if (!avails || avails.length === 0) { setFetchingSchedules(false); return; }
-
-    const participatingSlotIds = new Set(avails.map(a => a.slot_id));
-    const slotsData = confirmedSlotsData.filter(s => participatingSlotIds.has(s.id));
-    if (slotsData.length === 0) { setFetchingSchedules(false); return; }
-
-    const eventIds = [...new Set(slotsData.map(s => s.event_id))];
-    const { data: eventsData } = await supabase.from('events').select('id, title').in('id', eventIds);
-
-    const schedules = slotsData.map(slot => {
-      const event = eventsData?.find(e => e.id === slot.event_id);
-      return { ...slot, eventTitle: event?.title || '不明なイベント' };
-    });
-
-    schedules.sort((a, b) => getFixedDate(a.start_at).getTime() - getFixedDate(b.start_at).getTime());
-    setMySchedules(schedules);
-    setFetchingSchedules(false);
+    await fetchRecentEventsBase(guestId, setServerError);
   };
 
   const removeRecentEvent = async (e: React.MouseEvent, eventId: string) => {
-    e.preventDefault();
-    if (!confirm('このイベントを履歴から削除しますか？')) return;
-    await supabase.from('user_recent_events').delete().eq('guest_id', deviceGuestId).eq('event_id', eventId);
-    setRecentEvents(prev => prev.filter(re => re.id !== eventId));
+    await removeRecentEventByGuest(e, eventId, deviceGuestId);
   };
 
   const addDayBlock = (dateStr: string = format(new Date(), 'yyyy-MM-dd')) => {
@@ -463,9 +387,9 @@ export function useTopPageLogic() {
   const totalSlotsCount = dayBlocks.reduce((acc, block) => acc + (block.isAllDay ? 1 : block.times.filter(t => t.start && t.end).length), 0);
 
   return {
-    activeTab, setActiveTab, title, setTitle, description, setDescription,
+    title, setTitle, description, setDescription,
     dayBlocks, showCalendar, setShowCalendar, calendarMonth, setCalendarMonth,
-    createdEventId, loading, hostHistory, mySchedules, fetchingSchedules, recentEvents,
+    createdEventId, loading, hostHistory, recentEvents,
     isBulkOpen, setIsBulkOpen, bulkStartDate, setBulkStartDate, bulkEndDate, setBulkEndDate,
     selectedDows, bulkStart, setBulkStart, bulkEnd, setBulkEnd, bulkInterval, setBulkInterval,
     bulkIsAllDay, setBulkIsAllDay, showScrollTop, DOW_LABELS, toast, showToast,
@@ -473,6 +397,6 @@ export function useTopPageLogic() {
     removeRecentEvent, addDayBlock, removeDayBlock, clearAllDayBlocks, updateDayBlockDate,
     toggleDayExpanded, toggleDayAllDay, addTimeSlot, removeTimeSlot, updateTimeSlot,
     toggleCalendarDate, loadFromHistory, toggleDow, toggleEveryday, generateBulkSlots,
-    handleCreate, handleShare, scrollToTop
+    handleCreate, handleShare, scrollToTop,
   };
 }

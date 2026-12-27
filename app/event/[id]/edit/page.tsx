@@ -33,6 +33,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import {
   generateId,
+  getOrCreateDeviceGuestId,
   buildSlotDateRange,
   getNormalizedSlotKey,
   isOvernightTimeRange,
@@ -40,6 +41,8 @@ import {
 } from '@/lib/utils';
 import { getJapaneseHolidayName, getDateTextColorClass } from '@/lib/holidays';
 import EventNotFoundCard from '@/app/components/EventNotFoundCard';
+import ToastBanner from '@/app/components/ToastBanner';
+import { useToast } from '@/app/hooks/useToast';
 
 type TimeSlot = { id: string; start: string; end: string };
 type DayBlock = { id: string; date: string; isAllDay: boolean; isExpanded: boolean; times: TimeSlot[] };
@@ -73,7 +76,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const [serverError, setServerError] = useState<Error | null>(null);
   const [saving, setSaving] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
+  const { toast, showToast } = useToast('info');
 
   if (serverError) {
     throw serverError;
@@ -88,13 +91,6 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const [bulkEnd, setBulkEnd] = useState('18:00');
   const [bulkInterval, setBulkInterval] = useState('120');
   const [bulkIsAllDay, setBulkIsAllDay] = useState(false);
-
-  const showToast = (message: string, type: 'success' | 'info' | 'error' = 'info') => {
-    setToast({ message, type });
-    setTimeout(() => {
-      setToast(prev => (prev?.message === message ? null : prev));
-    }, 3200);
-  };
 
   useEffect(() => {
     const scrollContainer = document.getElementById('app-scroll-container');
@@ -114,17 +110,15 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
   useEffect(() => {
     const fetchEvent = async () => {
-      let currentGuestId = localStorage.getItem('deviceGuestId');
-      if (!currentGuestId) {
-        currentGuestId = generateId();
-        localStorage.setItem('deviceGuestId', currentGuestId);
-      }
+      getOrCreateDeviceGuestId();
 
-      const { data: eData, error: eError } = await supabase
-        .from('events')
-        .select('*')
-        .eq('id', eventId)
-        .maybeSingle();
+      const [
+        { data: eData, error: eError },
+        { data: sData },
+      ] = await Promise.all([
+        supabase.from('events').select('*').eq('id', eventId).maybeSingle(),
+        supabase.from('slots').select('*').eq('event_id', eventId).order('start_at'),
+      ]);
 
       if (eError) {
         if (eError.code === '22P02' || eError.code === 'PGRST116') {
@@ -146,7 +140,6 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       setInitialTitle(eData.title);
       setInitialDescription(eData.description || '');
 
-      const { data: sData } = await supabase.from('slots').select('*').eq('event_id', eventId).order('start_at');
       if (sData) {
         setOldSlots(sData);
         const grouped: Record<string, { isAllDay: boolean; times: TimeSlot[] }> = {};
@@ -487,22 +480,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="max-w-xl mx-auto px-4 space-y-5 pb-36 [overflow-anchor:none]">
-      {/* トースト通知 */}
-      {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none animate-fade-in">
-          <div
-            className={`px-4 py-3 rounded-xl shadow-lg border font-bold text-sm flex items-center justify-center gap-2 text-center backdrop-blur-md ${
-              toast.type === 'error'
-                ? 'bg-red-600/95 text-white border-red-500'
-                : toast.type === 'info'
-                ? 'bg-gray-900/95 dark:bg-gray-100/95 text-white dark:text-gray-900 border-gray-700'
-                : 'bg-green-600/95 text-white border-green-500'
-            }`}
-          >
-            <span>{toast.message}</span>
-          </div>
-        </div>
-      )}
+      <ToastBanner toast={toast} />
 
       {/* 上部追従ナビゲーションバー */}
       <div className="sticky top-0 z-40 h-14 -mx-4 px-4 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md border-b border-gray-100 dark:border-gray-800/80 flex items-center justify-between">

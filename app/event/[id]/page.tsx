@@ -10,6 +10,7 @@ import ResponseTab from '../../components/ResponseTab';
 import ResultTab from '../../components/ResultTab';
 import RecentEventsModal from '../../components/RecentEventsModal';
 import EventNotFoundCard from '../../components/EventNotFoundCard';
+import ToastBanner from '../../components/ToastBanner';
 
 export default function EventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: eventId } = use(params);
@@ -62,22 +63,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
 
   return (
     <div className="max-w-2xl mx-auto p-4 mt-4 pb-24 [overflow-anchor:none]">
-      {/* 〜〜 トースト通知（alertの代わりのプロっぽい通知バー） 〜〜 */}
-      {logic.toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none animate-fade-in">
-          <div
-            className={`px-4 py-3 rounded-xl shadow-lg border font-bold text-sm flex items-center justify-center gap-2 text-center backdrop-blur-md ${
-              logic.toast.type === 'error'
-                ? 'bg-red-600/95 text-white border-red-500'
-                : logic.toast.type === 'info'
-                ? 'bg-gray-900/95 dark:bg-gray-100/95 text-white dark:text-gray-900 border-gray-700'
-                : 'bg-green-600/95 text-white border-green-500'
-            }`}
-          >
-            <span>{logic.toast.message}</span>
-          </div>
-        </div>
-      )}
+      <ToastBanner toast={logic.toast} />
 
       {/* 〜〜 ヘッダー部分 〜〜 */}
       <div className="flex justify-between items-center mb-6">

@@ -6,27 +6,14 @@ import Link from 'next/link';
 import { useTopPageLogic } from '@/app/hooks/useTopPageLogic';
 import CreateEventTab from '@/app/components/CreateEventTab';
 import RecentEventsModal from '@/app/components/RecentEventsModal';
+import ToastBanner from '@/app/components/ToastBanner';
 import { buildShortEventUrl, copyTextToClipboard } from '@/lib/utils';
 
 export default function TopPage() {
   const logic = useTopPageLogic();
   const [copied, setCopied] = useState(false);
 
-  const toastBar = logic.toast && (
-    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none animate-fade-in">
-      <div
-        className={`px-4 py-3 rounded-xl shadow-lg border font-bold text-sm flex items-center justify-center gap-2 text-center backdrop-blur-md ${
-          logic.toast.type === 'error'
-            ? 'bg-red-600/95 text-white border-red-500'
-            : logic.toast.type === 'info'
-            ? 'bg-gray-900/95 dark:bg-gray-100/95 text-white dark:text-gray-900 border-gray-700'
-            : 'bg-green-600/95 text-white border-green-500'
-        }`}
-      >
-        <span>{logic.toast.message}</span>
-      </div>
-    </div>
-  );
+  const toastBar = <ToastBanner toast={logic.toast} />;
 
   if (logic.createdEventId) {
     const eventUrl = buildShortEventUrl(window.location.origin, logic.createdEventId);

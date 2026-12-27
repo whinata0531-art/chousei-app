@@ -78,6 +78,17 @@ export const generateId = () => {
     : Math.random().toString(36).substring(2) + Date.now().toString(36);
 };
 
+// localStorage から端末ゲストIDを取得し、未発行なら生成して保存する
+export const getOrCreateDeviceGuestId = (): string => {
+  if (typeof window === 'undefined') return '';
+  let currentGuestId = localStorage.getItem('deviceGuestId');
+  if (!currentGuestId) {
+    currentGuestId = generateId();
+    localStorage.setItem('deviceGuestId', currentGuestId);
+  }
+  return currentGuestId;
+};
+
 // 💡 曜日ごとの固定シフトが1件以上設定されているか判定
 export const hasAnyRoutineSlot = (routine: any): boolean => {
   if (!routine || typeof routine !== 'object') return false;
