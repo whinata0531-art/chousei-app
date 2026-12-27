@@ -12,6 +12,9 @@ import {
   isInvalidTimeRange,
   shiftEndTimeByDuration,
   updateTimeSlotsWithCascade,
+  buildBulkEndTimeOptions,
+  pickClosestBulkEndTime,
+  sortTimeSlotsChronologically,
 } from '@/lib/utils';
 import { useToast } from './useToast';
 import { useRecentEvents } from './useRecentEvents';
@@ -43,6 +46,7 @@ export function useTopPageLogic() {
   const [hostHistory, setHostHistory] = useState<HistoryItem[]>([]);
 
   const [isBulkOpen, setIsBulkOpen] = useState(false);
+  const [isBulkConfirmOpen, setIsBulkConfirmOpen] = useState(false);
 
   const [bulkStartDate, setBulkStartDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [bulkEndDate, setBulkEndDate] = useState(() => format(addDays(new Date(), 7), 'yyyy-MM-dd'));
@@ -51,6 +55,20 @@ export function useTopPageLogic() {
   const [bulkEnd, setBulkEnd] = useState('18:00');
   const [bulkInterval, setBulkInterval] = useState('120');
   const [bulkIsAllDay, setBulkIsAllDay] = useState(false);
+
+  const bulkEndOptions = buildBulkEndTimeOptions(bulkStart, Number(bulkInterval) || 120);
+
+  const updateBulkStart = (val: string) => {
+    setBulkStart(val);
+    const nextOptions = buildBulkEndTimeOptions(val, Number(bulkInterval) || 120);
+    setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+  };
+
+  const updateBulkInterval = (val: string) => {
+    setBulkInterval(val);
+    const nextOptions = buildBulkEndTimeOptions(bulkStart, Number(val) || 120);
+    setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+  };
 
   const updateBulkStartDate = (val: string) => {
     setBulkStartDate(val);
@@ -204,7 +222,7 @@ export function useTopPageLogic() {
           newStart = lastTime.end;
           newEnd = shiftEndTimeByDuration(lastTime.start, lastTime.end, newStart, 120);
         }
-        return { ...b, times: [...b.times, { id: generateId(), start: newStart, end: newEnd }] };
+        return { ...b, times: sortTimeSlotsChronologically([...b.times, { id: generateId(), start: newStart, end: newEnd }]) };
       }
       return b;
     }));
@@ -222,7 +240,7 @@ export function useTopPageLogic() {
               ...b,
               times:
                 field === 'start' || field === 'end'
-                  ? updateTimeSlotsWithCascade(b.times, timeId, field, value)
+                  ? sortTimeSlotsChronologically(updateTimeSlotsWithCascade(b.times, timeId, field, value))
                   : b.times.map(t => (t.id === timeId ? { ...t, [field]: value } : t)),
             }
           : b
@@ -262,7 +280,7 @@ export function useTopPageLogic() {
 
       const newBlocks = Object.keys(grouped).map(date => ({
         id: generateId(), date, isAllDay: grouped[date].isAllDay, isExpanded: true,
-        times: grouped[date].times.length > 0 ? grouped[date].times : [{ id: generateId(), start: '', end: '' }]
+        times: grouped[date].times.length > 0 ? sortTimeSlotsChronologically(grouped[date].times) : [{ id: generateId(), start: '', end: '' }]
       }));
       newBlocks.sort((a, b) => a.date.localeCompare(b.date));
       setDayBlocks(newBlocks);
@@ -283,51 +301,79 @@ export function useTopPageLogic() {
   };
   const toggleEveryday = () => { if (selectedDows.length === 7) setSelectedDows([]); else setSelectedDows([0, 1, 2, 3, 4, 5, 6]); };
 
-  const generateBulkSlots = () => {
+  const validateBulkInputs = (): boolean => {
     if (!bulkStartDate || !bulkEndDate || selectedDows.length === 0) {
       showToast('期間と曜日を指定してください', 'info');
-      return;
+      return false;
     }
     if (!bulkIsAllDay && (!bulkStart || !bulkEnd)) {
-      showToast('時間を指定するか、終日にチェックを入れてください', 'info');
-      return;
+      showToast('時間を指定するか、終日を選択してください', 'info');
+      return false;
     }
     if (!bulkIsAllDay && isInvalidTimeRange(bulkStart, bulkEnd)) {
       showToast('終了時刻は開始時刻より後（または深夜 00:00〜06:00）に設定してください', 'error');
-      return;
+      return false;
     }
-    
-    const start = new Date(bulkStartDate);
-    const end = new Date(bulkEndDate);
-    if (start > end) {
+    if (new Date(bulkStartDate) > new Date(bulkEndDate)) {
       showToast('終了日は開始日より後に設定してください', 'error');
-      return;
+      return false;
     }
-
     const interval = parseInt(bulkInterval, 10);
     if (!bulkIsAllDay && (!interval || interval <= 0)) {
       showToast('1枠の長さを設定してください', 'info');
+      return false;
+    }
+    return true;
+  };
+
+  const requestGenerateBulkSlots = () => {
+    if (!validateBulkInputs()) return;
+    if (dayBlocks.length > 0) {
+      setIsBulkConfirmOpen(true);
       return;
     }
-    const newBlocks: DayBlock[] = dayBlocks.map(b => ({ ...b, times: [...b.times] }));
+    generateBulkSlots('replace');
+  };
+
+  const generateBulkSlots = (mode: 'append' | 'replace' = 'append') => {
+    if (!validateBulkInputs()) return;
+    setIsBulkConfirmOpen(false);
+
+    const start = new Date(bulkStartDate);
+    const end = new Date(bulkEndDate);
+    const interval = parseInt(bulkInterval, 10);
+    const newBlocks: DayBlock[] =
+      mode === 'replace' ? [] : dayBlocks.map(b => ({ ...b, times: [...b.times] }));
     let addedCount = 0;
+
+    const dedupeAndSort = (list: TimeSlot[]): TimeSlot[] => {
+      const seen = new Set<string>();
+      const unique: TimeSlot[] = [];
+      for (const item of list) {
+        const key = `${item.start}_${item.end}`;
+        if (item.start && item.end && seen.has(key)) continue;
+        if (item.start && item.end) seen.add(key);
+        unique.push(item);
+      }
+      return sortTimeSlotsChronologically(unique);
+    };
 
     const appendTimesToDate = (targetDateStr: string, timesToAdd: TimeSlot[]) => {
       if (timesToAdd.length === 0) return;
       const existingBlock = newBlocks.find(b => b.date === targetDateStr);
       if (existingBlock) {
         const validExistingTimes = existingBlock.times.filter(t => t.start && t.end);
-        existingBlock.times = [...validExistingTimes, ...timesToAdd];
+        existingBlock.times = dedupeAndSort([...validExistingTimes, ...timesToAdd]);
         existingBlock.isAllDay = false;
       } else {
-        const mem = dayMemory[targetDateStr];
+        const mem = mode === 'replace' ? undefined : dayMemory[targetDateStr];
         const baseTimes = mem ? mem.times.filter(t => t.start && t.end) : [];
         newBlocks.push({
           id: generateId(),
           date: targetDateStr,
           isAllDay: false,
           isExpanded: true,
-          times: [...baseTimes, ...timesToAdd],
+          times: dedupeAndSort([...baseTimes, ...timesToAdd]),
         });
       }
       addedCount += timesToAdd.length;
@@ -340,7 +386,7 @@ export function useTopPageLogic() {
 
         if (bulkIsAllDay) {
           const existingBlock = newBlocks.find(b => b.date === dateStr);
-          if (existingBlock) { existingBlock.isAllDay = true; } 
+          if (existingBlock) { existingBlock.isAllDay = true; }
           else { newBlocks.push({ id: generateId(), date: dateStr, isAllDay: true, isExpanded: true, times: [{ id: generateId(), start: '', end: '' }] }); }
           addedCount++;
         } else {
@@ -374,9 +420,12 @@ export function useTopPageLogic() {
       return;
     }
     newBlocks.sort((a, b) => a.date.localeCompare(b.date));
+    if (mode === 'replace') {
+      setDayMemory({});
+    }
     setDayBlocks(newBlocks);
     setIsBulkOpen(false);
-    showToast('条件に合う枠を追加しました', 'success');
+    showToast(mode === 'replace' ? '条件に合う枠で作り直しました' : '条件に合う枠を追加しました', 'success');
   };
 
   const handleCreate = async (overrideTitle?: string) => {
@@ -473,13 +522,16 @@ export function useTopPageLogic() {
     title, setTitle, description, setDescription,
     dayBlocks, showCalendar, setShowCalendar, calendarMonth, setCalendarMonth,
     createdEventId, loading, hostHistory, recentEvents,
-    isBulkOpen, setIsBulkOpen, bulkStartDate, setBulkStartDate, updateBulkStartDate, bulkEndDate, setBulkEndDate,
-    selectedDows, bulkStart, setBulkStart, bulkEnd, setBulkEnd, bulkInterval, setBulkInterval,
+    isBulkOpen, setIsBulkOpen, isBulkConfirmOpen, setIsBulkConfirmOpen,
+    bulkStartDate, setBulkStartDate, updateBulkStartDate, bulkEndDate, setBulkEndDate,
+    selectedDows, bulkStart, setBulkStart, updateBulkStart, bulkEnd, setBulkEnd, bulkEndOptions,
+    bulkInterval, setBulkInterval, updateBulkInterval,
     bulkIsAllDay, setBulkIsAllDay, showScrollTop, DOW_LABELS, toast, showToast,
     calendarDays, paddingDays, totalSlotsCount,
     removeRecentEvent, addDayBlock, removeDayBlock, clearAllDayBlocks, updateDayBlockDate,
     copyDayBlockToAll, toggleDayExpanded, toggleDayAllDay, addTimeSlot, removeTimeSlot, updateTimeSlot,
-    toggleCalendarDate, loadFromHistory, toggleDow, toggleWeekdays, toggleWeekends, toggleEveryday, generateBulkSlots,
+    toggleCalendarDate, loadFromHistory, toggleDow, toggleWeekdays, toggleWeekends, toggleEveryday,
+    requestGenerateBulkSlots, generateBulkSlots,
     handleCreate, handleShare, scrollToTop,
   };
 }

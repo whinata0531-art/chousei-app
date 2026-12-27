@@ -38,6 +38,9 @@ import {
   isInvalidTimeRange,
   shiftEndTimeByDuration,
   updateTimeSlotsWithCascade,
+  buildBulkEndTimeOptions,
+  pickClosestBulkEndTime,
+  sortTimeSlotsChronologically,
 } from '@/lib/utils';
 import { getJapaneseHolidayName, getDateTextColorClass } from '@/lib/holidays';
 import EventNotFoundCard from '@/app/components/EventNotFoundCard';
@@ -85,6 +88,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
   // 一括追加用の状態
   const [isBulkOpen, setIsBulkOpen] = useState(false);
+  const [isBulkConfirmOpen, setIsBulkConfirmOpen] = useState(false);
   const [bulkStartDate, setBulkStartDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [bulkEndDate, setBulkEndDate] = useState(() => format(addDays(new Date(), 7), 'yyyy-MM-dd'));
   const [selectedDows, setSelectedDows] = useState<number[]>([]);
@@ -92,6 +96,20 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const [bulkEnd, setBulkEnd] = useState('18:00');
   const [bulkInterval, setBulkInterval] = useState('120');
   const [bulkIsAllDay, setBulkIsAllDay] = useState(false);
+
+  const bulkEndOptions = buildBulkEndTimeOptions(bulkStart, Number(bulkInterval) || 120);
+
+  const updateBulkStart = (val: string) => {
+    setBulkStart(val);
+    const nextOptions = buildBulkEndTimeOptions(val, Number(bulkInterval) || 120);
+    setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+  };
+
+  const updateBulkInterval = (val: string) => {
+    setBulkInterval(val);
+    const nextOptions = buildBulkEndTimeOptions(bulkStart, Number(val) || 120);
+    setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+  };
 
   const updateBulkStartDate = (val: string) => {
     setBulkStartDate(val);
@@ -168,7 +186,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
           date,
           isAllDay: grouped[date].isAllDay,
           isExpanded: true,
-          times: grouped[date].times.length > 0 ? grouped[date].times : [{ id: generateId(), start: '', end: '' }],
+          times: grouped[date].times.length > 0 ? sortTimeSlotsChronologically(grouped[date].times) : [{ id: generateId(), start: '', end: '' }],
         }));
         initialBlocks.sort((a, b) => a.date.localeCompare(b.date));
         setDayBlocks(initialBlocks);
@@ -285,7 +303,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
             newStart = lastTime.end;
             newEnd = shiftEndTimeByDuration(lastTime.start, lastTime.end, newStart, 120);
           }
-          return { ...b, times: [...b.times, { id: generateId(), start: newStart, end: newEnd }] };
+          return { ...b, times: sortTimeSlotsChronologically([...b.times, { id: generateId(), start: newStart, end: newEnd }]) };
         }
         return b;
       })
@@ -304,7 +322,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
               ...b,
               times:
                 field === 'start' || field === 'end'
-                  ? updateTimeSlotsWithCascade(b.times, timeId, field, value)
+                  ? sortTimeSlotsChronologically(updateTimeSlotsWithCascade(b.times, timeId, field, value))
                   : b.times.map(t => (t.id === timeId ? { ...t, [field]: value } : t)),
             }
           : b
@@ -344,51 +362,79 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
     else setSelectedDows([0, 1, 2, 3, 4, 5, 6]);
   };
 
-  const generateBulkSlots = () => {
+  const validateBulkInputs = (): boolean => {
     if (!bulkStartDate || !bulkEndDate || selectedDows.length === 0) {
       showToast('期間と曜日を指定してください', 'info');
-      return;
+      return false;
     }
     if (!bulkIsAllDay && (!bulkStart || !bulkEnd)) {
-      showToast('時間を指定するか、終日にチェックを入れてください', 'info');
-      return;
+      showToast('時間を指定するか、終日を選択してください', 'info');
+      return false;
     }
     if (!bulkIsAllDay && isInvalidTimeRange(bulkStart, bulkEnd)) {
       showToast('終了時刻は開始時刻より後（または深夜 00:00〜06:00）に設定してください', 'error');
-      return;
+      return false;
     }
-
-    const start = new Date(bulkStartDate);
-    const end = new Date(bulkEndDate);
-    if (start > end) {
+    if (new Date(bulkStartDate) > new Date(bulkEndDate)) {
       showToast('終了日は開始日より後に設定してください', 'error');
-      return;
+      return false;
     }
-
     const interval = parseInt(bulkInterval, 10);
     if (!bulkIsAllDay && (!interval || interval <= 0)) {
       showToast('1枠の長さを設定してください', 'info');
+      return false;
+    }
+    return true;
+  };
+
+  const requestGenerateBulkSlots = () => {
+    if (!validateBulkInputs()) return;
+    if (dayBlocks.length > 0) {
+      setIsBulkConfirmOpen(true);
       return;
     }
-    const newBlocks: DayBlock[] = dayBlocks.map(b => ({ ...b, times: [...b.times] }));
+    generateBulkSlots('replace');
+  };
+
+  const generateBulkSlots = (mode: 'append' | 'replace' = 'append') => {
+    if (!validateBulkInputs()) return;
+    setIsBulkConfirmOpen(false);
+
+    const start = new Date(bulkStartDate);
+    const end = new Date(bulkEndDate);
+    const interval = parseInt(bulkInterval, 10);
+    const newBlocks: DayBlock[] =
+      mode === 'replace' ? [] : dayBlocks.map(b => ({ ...b, times: [...b.times] }));
     let addedCount = 0;
+
+    const dedupeAndSort = (list: TimeSlot[]): TimeSlot[] => {
+      const seen = new Set<string>();
+      const unique: TimeSlot[] = [];
+      for (const item of list) {
+        const key = `${item.start}_${item.end}`;
+        if (item.start && item.end && seen.has(key)) continue;
+        if (item.start && item.end) seen.add(key);
+        unique.push(item);
+      }
+      return sortTimeSlotsChronologically(unique);
+    };
 
     const appendTimesToDate = (targetDateStr: string, timesToAdd: TimeSlot[]) => {
       if (timesToAdd.length === 0) return;
       const existingBlock = newBlocks.find(b => b.date === targetDateStr);
       if (existingBlock) {
         const validExistingTimes = existingBlock.times.filter(t => t.start && t.end);
-        existingBlock.times = [...validExistingTimes, ...timesToAdd];
+        existingBlock.times = dedupeAndSort([...validExistingTimes, ...timesToAdd]);
         existingBlock.isAllDay = false;
       } else {
-        const mem = dayMemory[targetDateStr];
+        const mem = mode === 'replace' ? undefined : dayMemory[targetDateStr];
         const baseTimes = mem ? mem.times.filter(t => t.start && t.end) : [];
         newBlocks.push({
           id: generateId(),
           date: targetDateStr,
           isAllDay: false,
           isExpanded: true,
-          times: [...baseTimes, ...timesToAdd],
+          times: dedupeAndSort([...baseTimes, ...timesToAdd]),
         });
       }
       addedCount += timesToAdd.length;
@@ -444,9 +490,12 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       return;
     }
     newBlocks.sort((a, b) => a.date.localeCompare(b.date));
+    if (mode === 'replace') {
+      setDayMemory({});
+    }
     setDayBlocks(newBlocks);
     setIsBulkOpen(false);
-    showToast('条件に合う日程枠を追加しました', 'success');
+    showToast(mode === 'replace' ? '条件に合う日程枠に入れ替えました' : '条件に合う日程枠を追加しました', 'success');
   };
 
   const scrollToTop = () => {
@@ -715,79 +764,72 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setBulkIsAllDay(!bulkIsAllDay)}
-                    className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-bold border transition whitespace-nowrap shrink-0 ${
-                      bulkIsAllDay
-                        ? 'bg-blue-600 text-white border-blue-600 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/50'
-                        : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-500/60'
-                    }`}
-                  >
-                    {bulkIsAllDay ? (
-                      <Check size={12} strokeWidth={3} />
-                    ) : (
-                      <span className="w-2.5 h-2.5 rounded-[3px] border border-gray-300 dark:border-gray-600 inline-block" />
-                    )}
-                    終日
-                  </button>
+                {/* 1枠の長さ（先頭に配置して終了時刻と自動整合） */}
+                {!bulkIsAllDay && (
+                  <DurationPicker
+                    totalMinutes={Number(bulkInterval) || 120}
+                    onChange={m => updateBulkInterval(String(m))}
+                  />
+                )}
 
-                  {bulkIsAllDay ? (
-                    <div className="flex-1 min-w-0 h-9 flex items-center justify-center rounded-lg bg-blue-50/80 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/30 text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">
-                      0:00 〜 23:59
-                    </div>
-                  ) : (
-                    <div
-                      className={`flex-1 min-w-0 flex items-center justify-between gap-1 bg-white dark:bg-gray-800 px-2.5 h-9 rounded-lg border ${
-                        isInvalidTimeRange(bulkStart, bulkEnd)
-                          ? 'border-red-300 dark:border-red-700'
-                          : 'border-gray-200 dark:border-gray-700'
+                {/* 終日ピル & 開始時刻 〜 終了時刻（枠の長さ刻みで選択） */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setBulkIsAllDay(!bulkIsAllDay)}
+                      className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-bold border transition whitespace-nowrap shrink-0 ${
+                        bulkIsAllDay
+                          ? 'bg-blue-600 text-white border-blue-600 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/50'
+                          : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-500/60'
                       }`}
                     >
-                      <input
-                        type="time"
-                        value={bulkStart}
-                        onChange={e => setBulkStart(e.target.value)}
-                        className="bg-transparent dark:text-gray-200 text-sm font-semibold flex-1 min-w-0 outline-none text-center"
-                      />
-                      <span className="text-gray-400 text-xs shrink-0">〜</span>
-                      {isOvernightTimeRange(bulkStart, bulkEnd) && (
-                        <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 shrink-0 whitespace-nowrap">
-                          {bulkEnd === '00:00' ? '24時' : '翌'}
-                        </span>
+                      {bulkIsAllDay ? (
+                        <Check size={12} strokeWidth={3} />
+                      ) : (
+                        <span className="w-2.5 h-2.5 rounded-[3px] border border-gray-300 dark:border-gray-600 inline-block" />
                       )}
-                      <input
-                        type="time"
-                        value={bulkEnd}
-                        onChange={e => setBulkEnd(e.target.value)}
-                        className="bg-transparent dark:text-gray-200 text-sm font-semibold flex-1 min-w-0 outline-none text-center"
-                      />
-                    </div>
+                      終日
+                    </button>
+
+                    {bulkIsAllDay ? (
+                      <div className="flex-1 min-w-0 h-9 flex items-center justify-center rounded-lg bg-blue-50/80 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/30 text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">
+                        0:00 〜 23:59
+                      </div>
+                    ) : (
+                      <div className="flex-1 min-w-0 flex items-center justify-between gap-1 bg-white dark:bg-gray-800 px-2.5 h-9 rounded-lg border border-gray-200 dark:border-gray-700">
+                        <input
+                          type="time"
+                          value={bulkStart}
+                          onChange={e => updateBulkStart(e.target.value)}
+                          className="bg-transparent dark:text-gray-200 text-sm font-semibold min-w-0 flex-1 outline-none text-center"
+                        />
+                        <span className="text-gray-400 text-xs shrink-0">〜</span>
+                        <select
+                          aria-label="終了時刻"
+                          value={bulkEnd}
+                          onChange={e => setBulkEnd(e.target.value)}
+                          className="bg-transparent dark:text-gray-200 text-xs sm:text-sm font-semibold min-w-0 flex-1 outline-none text-center cursor-pointer"
+                        >
+                          {bulkEndOptions.map(opt => (
+                            <option key={opt.value} value={opt.value} className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100">
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                  {!bulkIsAllDay && isOvernightTimeRange(bulkStart, bulkEnd) && (
+                    <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300 px-0.5">
+                      ※翌日 {bulkEnd === '00:00' ? '24:00' : bulkEnd} までの深夜枠として追加されます
+                    </p>
                   )}
                 </div>
 
-                {!bulkIsAllDay && (
-                  <div className="space-y-1.5">
-                    <DurationPicker
-                      totalMinutes={Number(bulkInterval) || 120}
-                      onChange={m => setBulkInterval(String(m))}
-                    />
-                    {isOvernightTimeRange(bulkStart, bulkEnd) && (
-                      <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300 px-0.5">
-                        ※翌日 {bulkEnd === '00:00' ? '24:00' : bulkEnd} までの深夜枠として追加されます
-                      </p>
-                    )}
-                    {isInvalidTimeRange(bulkStart, bulkEnd) && (
-                      <p className="text-[11px] font-bold text-red-600 dark:text-red-400 px-0.5">
-                        ※終了時刻は開始時刻より後（または深夜 00:00〜06:00）にしてください
-                      </p>
-                    )}
-                  </div>
-                )}
                 <button
                   type="button"
-                  onClick={generateBulkSlots}
+                  onClick={requestGenerateBulkSlots}
                   className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg shadow-xs transition"
                 >
                   条件に合う枠を一括追加
@@ -1132,6 +1174,51 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
           </button>
         </div>
       </div>
+
+      {/* 既存枠があるときの一括追加方法選択モーダル */}
+      {isBulkConfirmOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+          onClick={() => setIsBulkConfirmOpen(false)}
+        >
+          <div
+            className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border dark:border-gray-700 w-full max-w-xs p-5 animate-fade-in space-y-4"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="space-y-1.5 text-center">
+              <h3 className="text-base font-extrabold text-gray-800 dark:text-gray-100">
+                すでに入力済みの枠があります
+              </h3>
+              <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                今の枠を残したまま追加しますか？それとも上書きして入れ替えますか？
+              </p>
+            </div>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => generateBulkSlots('append')}
+                className="w-full py-2.5 px-3 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition"
+              >
+                残して追加
+              </button>
+              <button
+                type="button"
+                onClick={() => generateBulkSlots('replace')}
+                className="w-full py-2.5 px-3 rounded-xl text-sm font-bold bg-white dark:bg-gray-800 hover:bg-red-50 dark:hover:bg-red-500/10 text-red-600 dark:text-red-400 border border-gray-200 dark:border-gray-700 hover:border-red-200 dark:hover:border-red-500/30 transition"
+              >
+                上書きして入れ替え
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsBulkConfirmOpen(false)}
+                className="w-full py-2 px-3 rounded-xl text-xs font-bold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+              >
+                キャンセル
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

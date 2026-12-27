@@ -95,6 +95,70 @@ export const updateTimeSlotsWithCascade = <T extends { id: string; start: string
   return next;
 };
 
+export type BulkEndTimeOption = {
+  value: string;
+  label: string;
+  count: number;
+  totalMinutes: number;
+};
+
+// 一括作成で開始時刻から「1枠の長さ」ごとに割り切れる終了時刻の選択肢を作る（翌06:00上限）
+export const buildBulkEndTimeOptions = (
+  startTime: string,
+  intervalMinutes: number
+): BulkEndTimeOption[] => {
+  if (!HHMM_REGEX.test(startTime) || !intervalMinutes || intervalMinutes <= 0) {
+    return [];
+  }
+  const [sh, sm] = startTime.split(':').map(Number);
+  const startMin = sh * 60 + sm;
+  const maxEndMin = 1440 + 360; // 翌06:00
+  const options: BulkEndTimeOption[] = [];
+
+  for (let count = 1; ; count++) {
+    const totalMinutes = count * intervalMinutes;
+    if (totalMinutes >= 1440) break; // value(HH:mm) が開始時刻と衝突しないように24時間未満まで
+    const endMin = startMin + totalMinutes;
+    if (endMin > maxEndMin) break;
+
+    const modMin = endMin % 1440;
+    const hhmm = `${String(Math.floor(modMin / 60)).padStart(2, '0')}:${String(modMin % 60).padStart(2, '0')}`;
+    const label =
+      endMin < 1440
+        ? `${hhmm}（${count}枠）`
+        : endMin === 1440
+        ? `24:00（${count}枠）`
+        : `翌${hhmm}（${count}枠）`;
+    options.push({ value: hhmm, label, count, totalMinutes });
+  }
+  return options;
+};
+
+// 現在の終了時刻が選択肢に無ければ、3枠目（なければ末尾）を安全な既定値として選ぶ
+export const pickClosestBulkEndTime = (
+  options: BulkEndTimeOption[],
+  currentEnd: string
+): string => {
+  if (options.length === 0) return currentEnd;
+  if (options.some(o => o.value === currentEnd)) return currentEnd;
+  return options[Math.min(2, options.length - 1)].value;
+};
+
+// 候補時間枠を常に時系列順（空の開始時刻は末尾）へ並べる
+export const sortTimeSlotsChronologically = <T extends { start: string; end: string }>(
+  times: T[]
+): T[] => {
+  return [...times].sort((a, b) => {
+    const aEmpty = !HHMM_REGEX.test(a.start);
+    const bEmpty = !HHMM_REGEX.test(b.start);
+    if (aEmpty && bEmpty) return 0;
+    if (aEmpty) return 1;
+    if (bEmpty) return -1;
+    if (a.start !== b.start) return a.start.localeCompare(b.start);
+    return (a.end || '').localeCompare(b.end || '');
+  });
+};
+
 // 日付と開始・終了時刻から DB 保存用の ISO 風日時ペアを組み立てる（深夜枠は終了日を翌日にする）
 export const buildSlotDateRange = (
   dateStr: string,

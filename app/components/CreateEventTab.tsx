@@ -200,81 +200,72 @@ export default function CreateEventTab({ logic }: Props) {
                   </div>
                 </div>
 
-                {/* 終日ピル & 時間範囲 */}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => logic.setBulkIsAllDay(!logic.bulkIsAllDay)}
-                    className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-bold border transition whitespace-nowrap shrink-0 ${
-                      logic.bulkIsAllDay
-                        ? 'bg-blue-600 text-white border-blue-600 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/50'
-                        : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-500/60'
-                    }`}
-                  >
-                    {logic.bulkIsAllDay ? (
-                      <Check size={12} strokeWidth={3} />
-                    ) : (
-                      <span className="w-2.5 h-2.5 rounded-[3px] border border-gray-300 dark:border-gray-600 inline-block" />
-                    )}
-                    終日
-                  </button>
+                {/* 1枠の長さ（先頭に配置して終了時刻と自動整合） */}
+                {!logic.bulkIsAllDay && (
+                  <DurationPicker
+                    totalMinutes={Number(logic.bulkInterval) || 120}
+                    onChange={m => logic.updateBulkInterval(String(m))}
+                  />
+                )}
 
-                  {logic.bulkIsAllDay ? (
-                    <div className="flex-1 min-w-0 h-9 flex items-center justify-center rounded-lg bg-blue-50/80 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/30 text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">
-                      0:00 〜 23:59
-                    </div>
-                  ) : (
-                    <div
-                      className={`flex-1 min-w-0 flex items-center justify-between gap-1 bg-white dark:bg-gray-800 px-2.5 h-9 rounded-lg border ${
-                        isInvalidTimeRange(logic.bulkStart, logic.bulkEnd)
-                          ? 'border-red-300 dark:border-red-700'
-                          : 'border-gray-200 dark:border-gray-700'
+                {/* 終日ピル & 開始時刻 〜 終了時刻（枠の長さ刻みで選択） */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => logic.setBulkIsAllDay(!logic.bulkIsAllDay)}
+                      className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-bold border transition whitespace-nowrap shrink-0 ${
+                        logic.bulkIsAllDay
+                          ? 'bg-blue-600 text-white border-blue-600 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/50'
+                          : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-500/60'
                       }`}
                     >
-                      <input
-                        type="time"
-                        value={logic.bulkStart}
-                        onChange={e => logic.setBulkStart(e.target.value)}
-                        className="bg-transparent dark:text-gray-200 text-sm font-semibold flex-1 min-w-0 outline-none text-center"
-                      />
-                      <span className="text-gray-400 text-xs shrink-0">〜</span>
-                      {isOvernightTimeRange(logic.bulkStart, logic.bulkEnd) && (
-                        <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 shrink-0 whitespace-nowrap">
-                          {logic.bulkEnd === '00:00' ? '24時' : '翌'}
-                        </span>
+                      {logic.bulkIsAllDay ? (
+                        <Check size={12} strokeWidth={3} />
+                      ) : (
+                        <span className="w-2.5 h-2.5 rounded-[3px] border border-gray-300 dark:border-gray-600 inline-block" />
                       )}
-                      <input
-                        type="time"
-                        value={logic.bulkEnd}
-                        onChange={e => logic.setBulkEnd(e.target.value)}
-                        className="bg-transparent dark:text-gray-200 text-sm font-semibold flex-1 min-w-0 outline-none text-center"
-                      />
-                    </div>
+                      終日
+                    </button>
+
+                    {logic.bulkIsAllDay ? (
+                      <div className="flex-1 min-w-0 h-9 flex items-center justify-center rounded-lg bg-blue-50/80 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/30 text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">
+                        0:00 〜 23:59
+                      </div>
+                    ) : (
+                      <div className="flex-1 min-w-0 flex items-center justify-between gap-1 bg-white dark:bg-gray-800 px-2.5 h-9 rounded-lg border border-gray-200 dark:border-gray-700">
+                        <input
+                          type="time"
+                          value={logic.bulkStart}
+                          onChange={e => logic.updateBulkStart(e.target.value)}
+                          className="bg-transparent dark:text-gray-200 text-sm font-semibold min-w-0 flex-1 outline-none text-center"
+                        />
+                        <span className="text-gray-400 text-xs shrink-0">〜</span>
+                        <select
+                          aria-label="終了時刻"
+                          value={logic.bulkEnd}
+                          onChange={e => logic.setBulkEnd(e.target.value)}
+                          className="bg-transparent dark:text-gray-200 text-xs sm:text-sm font-semibold min-w-0 flex-1 outline-none text-center cursor-pointer"
+                        >
+                          {logic.bulkEndOptions.map(opt => (
+                            <option key={opt.value} value={opt.value} className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100">
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                  {!logic.bulkIsAllDay && isOvernightTimeRange(logic.bulkStart, logic.bulkEnd) && (
+                    <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300 px-0.5">
+                      ※翌日 {logic.bulkEnd === '00:00' ? '24:00' : logic.bulkEnd} までの深夜枠として作成されます
+                    </p>
                   )}
                 </div>
 
-                {!logic.bulkIsAllDay && (
-                  <div className="space-y-1.5">
-                    <DurationPicker
-                      totalMinutes={Number(logic.bulkInterval) || 120}
-                      onChange={m => logic.setBulkInterval(String(m))}
-                    />
-                    {isOvernightTimeRange(logic.bulkStart, logic.bulkEnd) && (
-                      <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300 px-0.5">
-                        ※翌日 {logic.bulkEnd === '00:00' ? '24:00' : logic.bulkEnd} までの深夜枠として作成されます
-                      </p>
-                    )}
-                    {isInvalidTimeRange(logic.bulkStart, logic.bulkEnd) && (
-                      <p className="text-[11px] font-bold text-red-600 dark:text-red-400 px-0.5">
-                        ※終了時刻は開始時刻より後（または深夜 00:00〜06:00）にしてください
-                      </p>
-                    )}
-                  </div>
-                )}
-
                 <button
                   type="button"
-                  onClick={logic.generateBulkSlots}
+                  onClick={logic.requestGenerateBulkSlots}
                   className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg shadow-xs transition"
                 >
                   条件に合う枠を一括作成
@@ -660,6 +651,50 @@ export default function CreateEventTab({ logic }: Props) {
                 className="flex-1 py-2.5 px-3 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {logic.totalSlotsCount > 0 ? '作成する' : '決定'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* 既存枠があるときの一括作成方法選択モーダル */}
+      {logic.isBulkConfirmOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+          onClick={() => logic.setIsBulkConfirmOpen(false)}
+        >
+          <div
+            className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border dark:border-gray-700 w-full max-w-xs p-5 animate-fade-in space-y-4"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="space-y-1.5 text-center">
+              <h3 className="text-base font-extrabold text-gray-800 dark:text-gray-100">
+                すでに入力済みの枠があります
+              </h3>
+              <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                今の枠を残したまま追加しますか？それとも上書きして作り直しますか？
+              </p>
+            </div>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => logic.generateBulkSlots('append')}
+                className="w-full py-2.5 px-3 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition"
+              >
+                残して追加
+              </button>
+              <button
+                type="button"
+                onClick={() => logic.generateBulkSlots('replace')}
+                className="w-full py-2.5 px-3 rounded-xl text-sm font-bold bg-white dark:bg-gray-800 hover:bg-red-50 dark:hover:bg-red-500/10 text-red-600 dark:text-red-400 border border-gray-200 dark:border-gray-700 hover:border-red-200 dark:hover:border-red-500/30 transition"
+              >
+                上書きして作成
+              </button>
+              <button
+                type="button"
+                onClick={() => logic.setIsBulkConfirmOpen(false)}
+                className="w-full py-2 px-3 rounded-xl text-xs font-bold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+              >
+                キャンセル
               </button>
             </div>
           </div>
