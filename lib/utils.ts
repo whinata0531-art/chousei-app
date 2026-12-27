@@ -53,6 +53,48 @@ export const shiftEndTimeByDuration = (
   return `${hh}:${mm}`;
 };
 
+// 開始時刻を変更したとき、対象枠に加えて直前の終了時刻と連続している後続枠も連鎖スライドする
+export const updateTimeSlotsWithCascade = <T extends { id: string; start: string; end: string }>(
+  times: T[],
+  targetId: string,
+  field: 'start' | 'end',
+  value: string,
+  defaultDurationMin = 120
+): T[] => {
+  if (field === 'end') {
+    return times.map(t => (t.id === targetId ? { ...t, end: value } : t));
+  }
+
+  const next = times.map(t => ({ ...t }));
+  const targetIdx = next.findIndex(t => t.id === targetId);
+  if (targetIdx === -1) return times;
+
+  let prevOldEnd = next[targetIdx].end;
+  const newTargetEnd = shiftEndTimeByDuration(
+    next[targetIdx].start,
+    next[targetIdx].end,
+    value,
+    defaultDurationMin
+  );
+  next[targetIdx].start = value;
+  next[targetIdx].end = newTargetEnd;
+  let prevNewEnd = newTargetEnd;
+
+  for (let i = targetIdx + 1; i < next.length; i++) {
+    const cur = next[i];
+    if (!prevOldEnd || cur.start !== prevOldEnd) break;
+    const oldStart = cur.start;
+    const oldEnd = cur.end;
+    const shiftedEnd = shiftEndTimeByDuration(oldStart, oldEnd, prevNewEnd, defaultDurationMin);
+    cur.start = prevNewEnd;
+    cur.end = shiftedEnd;
+    prevOldEnd = oldEnd;
+    prevNewEnd = shiftedEnd;
+  }
+
+  return next;
+};
+
 // 日付と開始・終了時刻から DB 保存用の ISO 風日時ペアを組み立てる（深夜枠は終了日を翌日にする）
 export const buildSlotDateRange = (
   dateStr: string,

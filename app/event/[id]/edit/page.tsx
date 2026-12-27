@@ -37,6 +37,7 @@ import {
   isOvernightTimeRange,
   isInvalidTimeRange,
   shiftEndTimeByDuration,
+  updateTimeSlotsWithCascade,
 } from '@/lib/utils';
 import { getJapaneseHolidayName, getDateTextColorClass } from '@/lib/holidays';
 import EventNotFoundCard from '@/app/components/EventNotFoundCard';
@@ -301,13 +302,10 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         b.id === blockId
           ? {
               ...b,
-              times: b.times.map(t => {
-                if (t.id !== timeId) return t;
-                if (field === 'start') {
-                  return { ...t, start: value, end: shiftEndTimeByDuration(t.start, t.end, value) };
-                }
-                return { ...t, [field]: value };
-              }),
+              times:
+                field === 'start' || field === 'end'
+                  ? updateTimeSlotsWithCascade(b.times, timeId, field, value)
+                  : b.times.map(t => (t.id === timeId ? { ...t, [field]: value } : t)),
             }
           : b
       )
