@@ -12,6 +12,8 @@ import {
   parseRoutineFromSmartCopyRows,
   isInvalidTimeRange,
   shiftEndTimeByDuration,
+  updateTimeSlotsWithCascade,
+  sortTimeSlotsChronologically,
 } from '../../lib/utils';
 import type { RoutineSlot, Status, WeeklyRoutine } from '../types';
 import ToastBanner from '../components/ToastBanner';
@@ -238,34 +240,24 @@ export default function SettingsPage() {
 
   const addSlot = (dow: number) => {
     const current = (routine[dow] || []).filter(s => !s.isAllDay);
-    let start = '09:00';
-    let end = '17:00';
+    let start = '19:00';
+    let end = '21:00';
     if (current.length > 0) {
       const last = current[current.length - 1];
-      if (last.end && last.end < '18:00') {
-        start = '18:00';
-        end = '21:00';
-      } else {
-        start = '19:00';
-        end = '22:00';
+      if (last && last.end) {
+        start = last.end;
+        end = shiftEndTimeByDuration(last.start, last.end, start, 120);
       }
     }
     const newSlot: RoutineSlot = { id: generateId(), isAllDay: false, start, end, status: 'batsu' };
-    setRoutine({ ...routine, [dow]: [...current, newSlot] });
+    setRoutine({ ...routine, [dow]: sortTimeSlotsChronologically([...current, newSlot]) });
   };
 
   const updateSlot = (dow: number, id: string, field: keyof RoutineSlot, value: any) => {
-    const updatedSlots = routine[dow].map(s => {
-      if (s.id !== id) return s;
-      if (field === 'start' && !s.isAllDay) {
-        return {
-          ...s,
-          start: value,
-          end: shiftEndTimeByDuration(s.start, s.end, value),
-        };
-      }
-      return { ...s, [field]: value };
-    });
+    const updatedSlots =
+      field === 'start' || field === 'end'
+        ? sortTimeSlotsChronologically(updateTimeSlotsWithCascade(routine[dow], id, field, value, 120))
+        : routine[dow].map(s => (s.id === id ? { ...s, [field]: value } : s));
     setRoutine({ ...routine, [dow]: updatedSlots });
   };
 
@@ -318,10 +310,10 @@ export default function SettingsPage() {
         nextRoutine[dow] = [{ id: generateId(), isAllDay: true, start: '', end: '', status: targetStatus }];
       } else {
         const current = (nextRoutine[dow] || []).filter(s => !s.isAllDay);
-        nextRoutine[dow] = [
+        nextRoutine[dow] = sortTimeSlotsChronologically([
           ...current,
           { id: generateId(), isAllDay: false, start: bulkStart, end: bulkEnd, status: targetStatus },
-        ];
+        ]);
       }
     });
 

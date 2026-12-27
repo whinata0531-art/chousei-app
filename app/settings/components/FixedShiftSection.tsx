@@ -520,7 +520,7 @@ export default function FixedShiftSection({
                             onClick={() => onAddSlot(dow.val)}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700/80 hover:border-blue-300 dark:hover:border-blue-600 hover:text-blue-600 dark:hover:text-blue-300 transition whitespace-nowrap"
                           >
-                            <Plus size={13} /> 時間追加
+                            <Plus size={13} /> 枠を追加
                           </button>
                         ) : allDay ? (
                           isDetailedMode ? (
@@ -534,15 +534,7 @@ export default function FixedShiftSection({
                               終日（0:00〜23:59）
                             </span>
                           )
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => onAddSlot(dow.val)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition whitespace-nowrap"
-                          >
-                            <Plus size={13} /> 枠を追加
-                          </button>
-                        )}
+                        ) : null}
                       </div>
                     </div>
 
@@ -607,6 +599,15 @@ export default function FixedShiftSection({
                             </div>
                           );
                         })}
+                        <div className="pt-1">
+                          <button
+                            type="button"
+                            onClick={() => onAddSlot(dow.val)}
+                            className="w-full py-2 text-xs sm:text-sm font-bold text-gray-600 dark:text-gray-300 bg-transparent hover:bg-gray-50 dark:hover:bg-gray-700/50 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg transition-colors flex items-center justify-center gap-1"
+                          >
+                            <Plus size={14} /> 枠を追加
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
