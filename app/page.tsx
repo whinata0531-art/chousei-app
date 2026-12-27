@@ -93,27 +93,26 @@ export default function TopPage() {
   }
   
   return (
-    <div className="max-w-xl mx-auto p-4 mt-6 pb-6 [overflow-anchor:none]">
+    <div className="max-w-xl mx-auto px-4 pb-6 space-y-5 [overflow-anchor:none]">
       {toastBar}
-      <div className="flex justify-between items-center px-1 mb-6">
-        <h1 className="whitespace-nowrap">
+      <header className="sticky top-0 z-40 h-14 -mx-4 px-4 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md border-b border-gray-100 dark:border-gray-800/80 flex items-center justify-between gap-2">
+        <h1 className="flex items-center shrink-0">
           <BrandLogo />
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <RecentEventsModal
             recentEvents={logic.recentEvents}
             onRemove={logic.removeRecentEvent}
           />
-          {/* 💡 onClickを追加して、移動する瞬間に自分の場所（トップだから '/'）をメモる！ */}
           <Link 
             href="/settings" 
             onClick={() => localStorage.setItem('returnPath', window.location.pathname)}
-            className="flex items-center gap-1 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-3 py-2 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors shadow-sm border border-gray-200 dark:border-gray-700"
+            className="flex items-center gap-1 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-3 py-2 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors shadow-sm border border-gray-200 dark:border-gray-700 whitespace-nowrap"
           >
             <Settings size={16} /> 設定
           </Link>
         </div>
-      </div>
+      </header>
 
       {/* 💡 タブなしで直接イベント作成画面を表示！ */}
       <CreateEventTab logic={logic} />
