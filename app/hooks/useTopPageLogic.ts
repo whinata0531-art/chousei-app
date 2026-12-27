@@ -201,7 +201,7 @@ export function useTopPageLogic() {
         let newStart = '19:00'; let newEnd = '21:00';
         if (lastTime && lastTime.end) {
           newStart = lastTime.end;
-          try { newEnd = format(addMinutes(new Date(`2000-01-01T${newStart}`), 120), 'HH:mm'); } catch { newEnd = '23:59'; }
+          newEnd = shiftEndTimeByDuration(lastTime.start, lastTime.end, newStart, 120);
         }
         return { ...b, times: [...b.times, { id: generateId(), start: newStart, end: newEnd }] };
       }
