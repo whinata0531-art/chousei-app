@@ -93,9 +93,9 @@ export default function TopPage() {
   }
   
   return (
-    <div className="max-w-xl mx-auto px-4 pb-6 [overflow-anchor:none]">
+    <div className="max-w-xl mx-auto p-4 mt-6 pb-6 [overflow-anchor:none]">
       {toastBar}
-      <header className="h-14 -mx-4 px-4 mb-5 bg-white dark:bg-[#0a0a0a] border-b border-gray-100 dark:border-gray-800/80 flex items-center justify-between gap-2">
+      <div className="flex justify-between items-center px-1 mb-6">
         <h1 className="flex items-center shrink-0">
           <BrandLogo />
         </h1>
@@ -112,7 +112,7 @@ export default function TopPage() {
             <Settings size={16} /> 設定
           </Link>
         </div>
-      </header>
+      </div>
 
       {/* 💡 タブなしで直接イベント作成画面を表示！ */}
       <CreateEventTab logic={logic} />
