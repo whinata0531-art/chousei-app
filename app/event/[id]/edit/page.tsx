@@ -98,17 +98,26 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const [bulkIsAllDay, setBulkIsAllDay] = useState(false);
 
   const bulkEndOptions = buildBulkEndTimeOptions(bulkStart, Number(bulkInterval) || 120);
+  const useSteppedEndSelect = (Number(bulkInterval) || 120) >= 30;
 
   const updateBulkStart = (val: string) => {
+    const intervalMin = Number(bulkInterval) || 120;
     setBulkStart(val);
-    const nextOptions = buildBulkEndTimeOptions(val, Number(bulkInterval) || 120);
-    setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+    if (intervalMin >= 30) {
+      const nextOptions = buildBulkEndTimeOptions(val, intervalMin);
+      setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+    } else {
+      setBulkEnd(prev => shiftEndTimeByDuration(bulkStart, prev, val, intervalMin));
+    }
   };
 
   const updateBulkInterval = (val: string) => {
+    const intervalMin = Number(val) || 120;
     setBulkInterval(val);
-    const nextOptions = buildBulkEndTimeOptions(bulkStart, Number(val) || 120);
-    setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+    if (intervalMin >= 30) {
+      const nextOptions = buildBulkEndTimeOptions(bulkStart, intervalMin);
+      setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+    }
   };
 
   const updateBulkStartDate = (val: string) => {
@@ -797,7 +806,13 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                         0:00 〜 23:59
                       </div>
                     ) : (
-                      <div className="flex-1 min-w-0 flex items-center justify-between gap-1 bg-white dark:bg-gray-800 px-2.5 h-9 rounded-lg border border-gray-200 dark:border-gray-700">
+                      <div
+                        className={`flex-1 min-w-0 flex items-center justify-between gap-1 bg-white dark:bg-gray-800 px-2.5 h-9 rounded-lg border ${
+                          !useSteppedEndSelect && isInvalidTimeRange(bulkStart, bulkEnd)
+                            ? 'border-red-300 dark:border-red-700'
+                            : 'border-gray-200 dark:border-gray-700'
+                        }`}
+                      >
                         <input
                           type="time"
                           value={bulkStart}
@@ -805,21 +820,43 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                           className="bg-transparent dark:text-gray-200 text-sm font-semibold min-w-0 flex-1 outline-none text-center"
                         />
                         <span className="text-gray-400 text-xs shrink-0">〜</span>
-                        <select
-                          aria-label="終了時刻"
-                          value={bulkEnd}
-                          onChange={e => setBulkEnd(e.target.value)}
-                          className="bg-transparent dark:text-gray-200 text-xs sm:text-sm font-semibold min-w-0 flex-1 outline-none text-center cursor-pointer"
-                        >
-                          {bulkEndOptions.map(opt => (
-                            <option key={opt.value} value={opt.value} className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100">
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
+                        {useSteppedEndSelect ? (
+                          <select
+                            aria-label="終了時刻"
+                            value={bulkEnd}
+                            onChange={e => setBulkEnd(e.target.value)}
+                            className="bg-transparent dark:text-gray-200 text-xs sm:text-sm font-semibold min-w-0 flex-1 outline-none text-center cursor-pointer"
+                          >
+                            {bulkEndOptions.map(opt => (
+                              <option key={opt.value} value={opt.value} className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100">
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <>
+                            {isOvernightTimeRange(bulkStart, bulkEnd) && (
+                              <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 shrink-0 whitespace-nowrap">
+                                {bulkEnd === '00:00' ? '24時' : '翌'}
+                              </span>
+                            )}
+                            <input
+                              type="time"
+                              aria-label="終了時刻"
+                              value={bulkEnd}
+                              onChange={e => setBulkEnd(e.target.value)}
+                              className="bg-transparent dark:text-gray-200 text-sm font-semibold min-w-0 flex-1 outline-none text-center"
+                            />
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
+                  {!bulkIsAllDay && !useSteppedEndSelect && isInvalidTimeRange(bulkStart, bulkEnd) && (
+                    <p className="text-[11px] font-bold text-red-600 dark:text-red-400 px-0.5">
+                      ※終了時刻は開始時刻より後（または深夜 00:00〜06:00）にしてください
+                    </p>
+                  )}
                   {!bulkIsAllDay && isOvernightTimeRange(bulkStart, bulkEnd) && (
                     <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300 px-0.5">
                       ※翌日 {bulkEnd === '00:00' ? '24:00' : bulkEnd} までの深夜枠として追加されます

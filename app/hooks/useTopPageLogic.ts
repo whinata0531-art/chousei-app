@@ -59,15 +59,23 @@ export function useTopPageLogic() {
   const bulkEndOptions = buildBulkEndTimeOptions(bulkStart, Number(bulkInterval) || 120);
 
   const updateBulkStart = (val: string) => {
+    const intervalMin = Number(bulkInterval) || 120;
     setBulkStart(val);
-    const nextOptions = buildBulkEndTimeOptions(val, Number(bulkInterval) || 120);
-    setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+    if (intervalMin >= 30) {
+      const nextOptions = buildBulkEndTimeOptions(val, intervalMin);
+      setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+    } else {
+      setBulkEnd(prev => shiftEndTimeByDuration(bulkStart, prev, val, intervalMin));
+    }
   };
 
   const updateBulkInterval = (val: string) => {
+    const intervalMin = Number(val) || 120;
     setBulkInterval(val);
-    const nextOptions = buildBulkEndTimeOptions(bulkStart, Number(val) || 120);
-    setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+    if (intervalMin >= 30) {
+      const nextOptions = buildBulkEndTimeOptions(bulkStart, intervalMin);
+      setBulkEnd(prev => pickClosestBulkEndTime(nextOptions, prev));
+    }
   };
 
   const updateBulkStartDate = (val: string) => {

@@ -53,7 +53,7 @@ export const shiftEndTimeByDuration = (
   return `${hh}:${mm}`;
 };
 
-// 開始時刻を変更したとき、対象枠に加えて直前の終了時刻と連続している後続枠も連鎖スライドする
+// 開始時刻を変更したとき、1番頭の枠なら全枠を同じ差分だけ平行移動し、2番目以降は連続する後続枠を連鎖スライドする
 export const updateTimeSlotsWithCascade = <T extends { id: string; start: string; end: string }>(
   times: T[],
   targetId: string,
@@ -69,13 +69,38 @@ export const updateTimeSlotsWithCascade = <T extends { id: string; start: string
   const targetIdx = next.findIndex(t => t.id === targetId);
   if (targetIdx === -1) return times;
 
-  let prevOldEnd = next[targetIdx].end;
-  const newTargetEnd = shiftEndTimeByDuration(
-    next[targetIdx].start,
-    next[targetIdx].end,
-    value,
-    defaultDurationMin
-  );
+  const toMin = (hhmm: string) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const fromMin = (total: number) => {
+    const mod = ((total % 1440) + 1440) % 1440;
+    return `${String(Math.floor(mod / 60)).padStart(2, '0')}:${String(mod % 60).padStart(2, '0')}`;
+  };
+
+  const oldTargetStart = next[targetIdx].start;
+  const oldTargetEnd = next[targetIdx].end;
+
+  // 1番頭の枠を変更した場合は、重複枠も含めてその日の全枠を同じ差分だけ平行移動する
+  if (targetIdx === 0 && HHMM_REGEX.test(oldTargetStart) && HHMM_REGEX.test(value)) {
+    const deltaMin = toMin(value) - toMin(oldTargetStart);
+    next[0].start = value;
+    next[0].end = shiftEndTimeByDuration(oldTargetStart, oldTargetEnd, value, defaultDurationMin);
+
+    for (let i = 1; i < next.length; i++) {
+      const cur = next[i];
+      if (HHMM_REGEX.test(cur.start)) {
+        cur.start = fromMin(toMin(cur.start) + deltaMin);
+      }
+      if (HHMM_REGEX.test(cur.end)) {
+        cur.end = fromMin(toMin(cur.end) + deltaMin);
+      }
+    }
+    return next;
+  }
+
+  let prevOldEnd = oldTargetEnd;
+  const newTargetEnd = shiftEndTimeByDuration(oldTargetStart, oldTargetEnd, value, defaultDurationMin);
   next[targetIdx].start = value;
   next[targetIdx].end = newTargetEnd;
   let prevNewEnd = newTargetEnd;

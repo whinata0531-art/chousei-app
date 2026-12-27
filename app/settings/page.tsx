@@ -11,6 +11,7 @@ import {
   syncRoutineToSupabase,
   parseRoutineFromSmartCopyRows,
   isInvalidTimeRange,
+  shiftEndTimeByDuration,
 } from '../../lib/utils';
 import type { RoutineSlot, Status, WeeklyRoutine } from '../types';
 import ToastBanner from '../components/ToastBanner';
@@ -46,6 +47,11 @@ export default function SettingsPage() {
   const [bulkStart, setBulkStart] = useState('09:00');
   const [bulkEnd, setBulkEnd] = useState('17:00');
   const [bulkStatus, setBulkStatus] = useState<Status>('batsu');
+
+  const updateBulkStart = (val: string) => {
+    setBulkStart(val);
+    setBulkEnd(prev => shiftEndTimeByDuration(bulkStart, prev, val));
+  };
 
   useEffect(() => {
     if (localStorage.getItem('openShiftAccordion') === 'true') {
@@ -249,7 +255,17 @@ export default function SettingsPage() {
   };
 
   const updateSlot = (dow: number, id: string, field: keyof RoutineSlot, value: any) => {
-    const updatedSlots = routine[dow].map(s => (s.id === id ? { ...s, [field]: value } : s));
+    const updatedSlots = routine[dow].map(s => {
+      if (s.id !== id) return s;
+      if (field === 'start' && !s.isAllDay) {
+        return {
+          ...s,
+          start: value,
+          end: shiftEndTimeByDuration(s.start, s.end, value),
+        };
+      }
+      return { ...s, [field]: value };
+    });
     setRoutine({ ...routine, [dow]: updatedSlots });
   };
 
@@ -373,7 +389,7 @@ export default function SettingsPage() {
         bulkIsAllDay={bulkIsAllDay}
         onToggleBulkIsAllDay={() => setBulkIsAllDay(prev => !prev)}
         bulkStart={bulkStart}
-        setBulkStart={setBulkStart}
+        setBulkStart={updateBulkStart}
         bulkEnd={bulkEnd}
         setBulkEnd={setBulkEnd}
         bulkStatus={bulkStatus}

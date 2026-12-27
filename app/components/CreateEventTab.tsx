@@ -53,6 +53,7 @@ export default function CreateEventTab({ logic }: Props) {
     ? 'イベント名を入力'
     : 'イベントを作成';
   const isReady = Boolean(logic.title.trim()) && logic.totalSlotsCount > 0;
+  const useSteppedEndSelect = (Number(logic.bulkInterval) || 120) >= 30;
   const isWeekdaysSelected =
     [1, 2, 3, 4, 5].every(d => logic.selectedDows.includes(d)) && logic.selectedDows.length === 5;
   const isWeekendsSelected =
@@ -233,7 +234,13 @@ export default function CreateEventTab({ logic }: Props) {
                         0:00 〜 23:59
                       </div>
                     ) : (
-                      <div className="flex-1 min-w-0 flex items-center justify-between gap-1 bg-white dark:bg-gray-800 px-2.5 h-9 rounded-lg border border-gray-200 dark:border-gray-700">
+                      <div
+                        className={`flex-1 min-w-0 flex items-center justify-between gap-1 bg-white dark:bg-gray-800 px-2.5 h-9 rounded-lg border ${
+                          !useSteppedEndSelect && isInvalidTimeRange(logic.bulkStart, logic.bulkEnd)
+                            ? 'border-red-300 dark:border-red-700'
+                            : 'border-gray-200 dark:border-gray-700'
+                        }`}
+                      >
                         <input
                           type="time"
                           value={logic.bulkStart}
@@ -241,21 +248,43 @@ export default function CreateEventTab({ logic }: Props) {
                           className="bg-transparent dark:text-gray-200 text-sm font-semibold min-w-0 flex-1 outline-none text-center"
                         />
                         <span className="text-gray-400 text-xs shrink-0">〜</span>
-                        <select
-                          aria-label="終了時刻"
-                          value={logic.bulkEnd}
-                          onChange={e => logic.setBulkEnd(e.target.value)}
-                          className="bg-transparent dark:text-gray-200 text-xs sm:text-sm font-semibold min-w-0 flex-1 outline-none text-center cursor-pointer"
-                        >
-                          {logic.bulkEndOptions.map(opt => (
-                            <option key={opt.value} value={opt.value} className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100">
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
+                        {useSteppedEndSelect ? (
+                          <select
+                            aria-label="終了時刻"
+                            value={logic.bulkEnd}
+                            onChange={e => logic.setBulkEnd(e.target.value)}
+                            className="bg-transparent dark:text-gray-200 text-xs sm:text-sm font-semibold min-w-0 flex-1 outline-none text-center cursor-pointer"
+                          >
+                            {logic.bulkEndOptions.map(opt => (
+                              <option key={opt.value} value={opt.value} className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100">
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <>
+                            {isOvernightTimeRange(logic.bulkStart, logic.bulkEnd) && (
+                              <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 shrink-0 whitespace-nowrap">
+                                {logic.bulkEnd === '00:00' ? '24時' : '翌'}
+                              </span>
+                            )}
+                            <input
+                              type="time"
+                              aria-label="終了時刻"
+                              value={logic.bulkEnd}
+                              onChange={e => logic.setBulkEnd(e.target.value)}
+                              className="bg-transparent dark:text-gray-200 text-sm font-semibold min-w-0 flex-1 outline-none text-center"
+                            />
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
+                  {!logic.bulkIsAllDay && !useSteppedEndSelect && isInvalidTimeRange(logic.bulkStart, logic.bulkEnd) && (
+                    <p className="text-[11px] font-bold text-red-600 dark:text-red-400 px-0.5">
+                      ※終了時刻は開始時刻より後（または深夜 00:00〜06:00）にしてください
+                    </p>
+                  )}
                   {!logic.bulkIsAllDay && isOvernightTimeRange(logic.bulkStart, logic.bulkEnd) && (
                     <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300 px-0.5">
                       ※翌日 {logic.bulkEnd === '00:00' ? '24:00' : logic.bulkEnd} までの深夜枠として作成されます
