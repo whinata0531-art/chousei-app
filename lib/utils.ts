@@ -25,6 +25,34 @@ export const isInvalidTimeRange = (startTime: string, endTime: string): boolean 
   return endTime <= startTime && !isOvernightTimeRange(startTime, endTime);
 };
 
+// 候補枠の開始時刻を変更したとき、元の枠の長さ（分）を保ったまま終了時刻をスライドする
+export const shiftEndTimeByDuration = (
+  oldStart: string,
+  oldEnd: string,
+  newStart: string,
+  defaultDurationMin = 120
+): string => {
+  if (!HHMM_REGEX.test(newStart)) return oldEnd;
+  const toMin = (hhmm: string) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  };
+  let duration = defaultDurationMin;
+  if (HHMM_REGEX.test(oldStart) && HHMM_REGEX.test(oldEnd)) {
+    const sMin = toMin(oldStart);
+    const eMin = toMin(oldEnd);
+    if (isOvernightTimeRange(oldStart, oldEnd)) {
+      duration = eMin + 1440 - sMin;
+    } else if (eMin > sMin) {
+      duration = eMin - sMin;
+    }
+  }
+  const nextEndMin = (toMin(newStart) + duration) % 1440;
+  const hh = String(Math.floor(nextEndMin / 60)).padStart(2, '0');
+  const mm = String(nextEndMin % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+};
+
 // 日付と開始・終了時刻から DB 保存用の ISO 風日時ペアを組み立てる（深夜枠は終了日を翌日にする）
 export const buildSlotDateRange = (
   dateStr: string,

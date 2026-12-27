@@ -10,6 +10,7 @@ import {
   buildSlotDateRange,
   isOvernightTimeRange,
   isInvalidTimeRange,
+  shiftEndTimeByDuration,
 } from '@/lib/utils';
 import { useToast } from './useToast';
 import { useRecentEvents } from './useRecentEvents';
@@ -33,7 +34,7 @@ export function useTopPageLogic() {
   const [dayBlocks, setDayBlocks] = useState<DayBlock[]>([]);
 
   const [dayMemory, setDayMemory] = useState<Record<string, { isAllDay: boolean; times: TimeSlot[] }>>({});
-  const [showCalendar, setShowCalendar] = useState(true);
+  const [showCalendar, setShowCalendar] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(startOfMonth(new Date()));
 
   const [createdEventId, setCreatedEventId] = useState<string | null>(null);
@@ -213,7 +214,22 @@ export function useTopPageLogic() {
   };
 
   const updateTimeSlot = (blockId: string, timeId: string, field: keyof TimeSlot, value: any) => {
-    setDayBlocks(dayBlocks.map(b => b.id === blockId ? { ...b, times: b.times.map(t => t.id === timeId ? { ...t, [field]: value } : t) } : b));
+    setDayBlocks(
+      dayBlocks.map(b =>
+        b.id === blockId
+          ? {
+              ...b,
+              times: b.times.map(t => {
+                if (t.id !== timeId) return t;
+                if (field === 'start') {
+                  return { ...t, start: value, end: shiftEndTimeByDuration(t.start, t.end, value) };
+                }
+                return { ...t, [field]: value };
+              }),
+            }
+          : b
+      )
+    );
   };
 
   const toggleCalendarDate = (dateStr: string) => {

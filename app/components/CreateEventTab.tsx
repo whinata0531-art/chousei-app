@@ -5,6 +5,7 @@ import { ja } from 'date-fns/locale';
 import {
   History,
   Calendar as CalendarIcon,
+  CalendarRange,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -91,27 +92,39 @@ export default function CreateEventTab({ logic }: Props) {
             </div>
           </div>
 
-          {/* 一括作成アコーディオン */}
-          <div className="bg-gray-50/70 dark:bg-gray-800/40 rounded-xl border border-gray-200/90 dark:border-gray-700/80 overflow-hidden transition-all">
+          {/* 一括作成アコーディオン（目玉機能として上品に強調） */}
+          <div className="bg-blue-50/60 dark:bg-blue-950/25 rounded-xl border border-blue-200/90 dark:border-blue-800/60 overflow-hidden transition-all">
             <button
               type="button"
               onClick={() => logic.setIsBulkOpen(!logic.isBulkOpen)}
               aria-expanded={logic.isBulkOpen}
-              className="w-full flex items-center justify-between gap-2 px-3.5 py-3 hover:bg-gray-100/70 dark:hover:bg-gray-800/70 transition-colors text-left"
+              className="w-full flex items-center justify-between gap-3 px-3.5 py-3 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors text-left"
             >
-              <span className="text-sm font-bold text-gray-800 dark:text-gray-100 whitespace-nowrap">
-                一括作成
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-lg bg-blue-100/90 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <CalendarRange size={17} />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold text-gray-800 dark:text-gray-100 whitespace-nowrap">
+                    一括作成
+                  </div>
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                    期間・曜日・時間からまとめて作成
+                  </p>
+                </div>
+              </div>
+              <span className="w-7 h-7 rounded-full bg-white/80 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 flex items-center justify-center shrink-0">
+                <ChevronDown
+                  size={16}
+                  className={`transition-transform duration-200 ${
+                    logic.isBulkOpen ? 'rotate-180' : ''
+                  }`}
+                />
               </span>
-              <ChevronDown
-                size={17}
-                className={`text-gray-400 dark:text-gray-500 transition-transform duration-200 shrink-0 ${
-                  logic.isBulkOpen ? 'rotate-180' : ''
-                }`}
-              />
             </button>
 
             {logic.isBulkOpen && (
-              <div className="p-3.5 sm:p-4 space-y-3.5 border-t border-gray-200/80 dark:border-gray-700/80 bg-white/70 dark:bg-gray-900/40">
+              <div className="p-3.5 sm:p-4 space-y-3.5 border-t border-blue-100 dark:border-blue-900/50 bg-white/85 dark:bg-gray-900/60">
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   <div className="flex items-center gap-2 flex-1 min-w-0 bg-white dark:bg-gray-800 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700">
                     <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 shrink-0 sm:hidden">開始</span>
@@ -275,7 +288,7 @@ export default function CreateEventTab({ logic }: Props) {
                 <button
                   type="button"
                   onClick={logic.generateBulkSlots}
-                  className="w-full py-2.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-500/30 text-sm font-bold rounded-lg transition"
+                  className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg shadow-xs transition"
                 >
                   条件に合う枠を一括作成
                 </button>
