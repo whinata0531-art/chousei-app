@@ -10,7 +10,6 @@ import {
   Check,
   Copy,
   Calendar as CalendarIcon,
-  CalendarRange,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -613,33 +612,23 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
             </div>
           </div>
 
-          {/* 一括追加（目玉機能として上品に強調） */}
-          <div className="bg-blue-50/60 dark:bg-blue-950/25 rounded-xl border border-blue-200/90 dark:border-blue-800/60 overflow-hidden transition-all">
+          {/* 一括追加（色味だけで上品に強調） */}
+          <div className="bg-blue-50/70 dark:bg-blue-950/30 rounded-xl border border-blue-200/90 dark:border-blue-800/60 overflow-hidden transition-all">
             <button
               type="button"
               onClick={() => setIsBulkOpen(!isBulkOpen)}
               aria-expanded={isBulkOpen}
-              className="w-full flex items-center justify-between gap-3 px-3.5 py-3 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors text-left"
+              className="w-full flex items-center justify-between gap-2 px-3.5 py-3 hover:bg-blue-100/50 dark:hover:bg-blue-950/50 transition-colors text-left"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-lg bg-blue-100/90 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                  <CalendarRange size={17} />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-sm font-extrabold text-gray-800 dark:text-gray-100 whitespace-nowrap">
-                    一括追加
-                  </div>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                    期間・曜日・時間からまとめて追加
-                  </p>
-                </div>
-              </div>
-              <span className="w-7 h-7 rounded-full bg-white/80 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 flex items-center justify-center shrink-0">
-                <ChevronDown
-                  size={16}
-                  className={`transition-transform duration-200 ${isBulkOpen ? 'rotate-180' : ''}`}
-                />
+              <span className="text-sm font-extrabold text-blue-700 dark:text-blue-300 whitespace-nowrap">
+                一括追加
               </span>
+              <ChevronDown
+                size={17}
+                className={`text-blue-500 dark:text-blue-400 transition-transform duration-200 shrink-0 ${
+                  isBulkOpen ? 'rotate-180' : ''
+                }`}
+              />
             </button>
 
             {isBulkOpen && (
