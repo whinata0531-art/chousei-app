@@ -20,7 +20,8 @@ export default function AppFooter() {
 
   const isEditPage = pathname.startsWith('/event/') && pathname.endsWith('/edit');
   const hasBottomFixedBar = pathname === '/' || pathname.startsWith('/event/');
-  const bottomPaddingClass = isEditPage ? 'pb-36' : hasBottomFixedBar ? 'pb-28' : 'pb-10';
+  // 下部固定バー＋「上に戻る」ボタン（作成・回答: 下96〜152px / 編集: 下112〜168px）より上に文字が来るよう余白を確保
+  const bottomPaddingClass = isEditPage ? 'pb-44' : hasBottomFixedBar ? 'pb-40' : 'pb-10';
 
   const handleClick = () => {
     if (!inLegalFlow) saveLegalReturnPath();
