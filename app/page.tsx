@@ -7,6 +7,7 @@ import { useTopPageLogic } from '@/app/hooks/useTopPageLogic';
 import CreateEventTab from '@/app/components/CreateEventTab';
 import RecentEventsModal from '@/app/components/RecentEventsModal';
 import ToastBanner from '@/app/components/ToastBanner';
+import BrandLogo from '@/app/components/BrandLogo';
 import { buildShortEventUrl, copyTextToClipboard } from '@/lib/utils';
 
 export default function TopPage() {
@@ -95,8 +96,8 @@ export default function TopPage() {
     <div className="max-w-xl mx-auto p-4 mt-6 pb-6 [overflow-anchor:none]">
       {toastBar}
       <div className="flex justify-between items-center px-1 mb-6">
-        <h1 className="text-xl sm:text-2xl font-extrabold text-gray-800 dark:text-gray-100 tracking-tight whitespace-nowrap">
-          最強調整
+        <h1 className="whitespace-nowrap">
+          <BrandLogo />
         </h1>
         <div className="flex items-center gap-2">
           <RecentEventsModal

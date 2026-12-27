@@ -1068,7 +1068,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   onClick={() => addDayBlock()}
                   className="px-4 py-2 bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-300 text-xs sm:text-sm font-bold rounded-lg shadow-xs border border-gray-200 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-gray-600 transition"
                 >
-                  今日を追加
+                  追加
                 </button>
               </div>
             )}
