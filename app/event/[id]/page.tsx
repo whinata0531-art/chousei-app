@@ -2,7 +2,7 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { Settings, Home, ArrowUp, Edit3, Loader2, Share2, Check } from 'lucide-react';
+import { Settings, Home, ArrowUp, Edit3, Share2, Check } from 'lucide-react';
 import { useEventLogic } from '../../hooks/useEventLogic';
 import { buildShortEventUrl, copyTextToClipboard } from '@/lib/utils';
 
@@ -11,6 +11,7 @@ import ResultTab from '../../components/ResultTab';
 import RecentEventsModal from '../../components/RecentEventsModal';
 import EventNotFoundCard from '../../components/EventNotFoundCard';
 import ToastBanner from '../../components/ToastBanner';
+import LoadingScreen from '../../components/LoadingScreen';
 
 export default function EventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: eventId } = use(params);
@@ -48,12 +49,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
   };
 
   if (logic.loading) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
-        <Loader2 size={36} className="animate-spin text-blue-600 dark:text-blue-400" />
-        <p className="text-sm font-bold tracking-wide">読み込み中...</p>
-      </div>
-    );
+    return <LoadingScreen />;
   }
   if (!logic.event) return <EventNotFoundCard />;
 

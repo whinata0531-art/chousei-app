@@ -45,6 +45,7 @@ import {
 import { getJapaneseHolidayName, getDateTextColorClass } from '@/lib/holidays';
 import EventNotFoundCard from '@/app/components/EventNotFoundCard';
 import ToastBanner from '@/app/components/ToastBanner';
+import LoadingScreen from '@/app/components/LoadingScreen';
 import DurationPicker from '@/app/components/DurationPicker';
 import { useToast } from '@/app/hooks/useToast';
 
@@ -600,12 +601,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   };
 
   if (loading) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
-        <Loader2 size={34} className="animate-spin text-blue-600 dark:text-blue-400" />
-        <p className="text-sm font-bold tracking-wide">読み込み中...</p>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (notFound) {
