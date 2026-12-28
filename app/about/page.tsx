@@ -56,14 +56,10 @@ export default function AboutPage() {
 
         <div className="space-y-3">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight leading-snug">
-            一度答えた予定を、
-            <br />
-            別の調整でも使い回せる。
+            スマートコピーで1発入力
           </h1>
           <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed max-w-md mx-auto">
-            並行する複数の日程調整をまとめてラクにする、
-            <br className="hidden sm:inline" />
-            登録不要の日程調整アプリ。
+            一度答えた予定を、別の調整でも使い回せる。
           </p>
         </div>
 
@@ -76,7 +72,7 @@ export default function AboutPage() {
             <ArrowRight size={18} />
           </Link>
           <p className="text-xs font-bold text-gray-500 dark:text-gray-400">
-            登録不要・ずっと無料
+            登録不要・基本無料
           </p>
         </div>
       </section>
