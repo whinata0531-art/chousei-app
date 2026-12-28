@@ -54,12 +54,20 @@ export default function AboutPage() {
           className="h-11 sm:h-13 w-auto mx-auto object-contain select-none"
         />
 
-        <div className="space-y-3">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight leading-snug">
-            スマートコピーで1発入力
+        <div className="space-y-3.5">
+          <div className="flex justify-center">
+            <span className="inline-block text-[11px] font-extrabold tracking-wide text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-500/15 border border-blue-200/80 dark:border-blue-500/30 px-3 py-1 rounded-full">
+              日程調整アプリ
+            </span>
+          </div>
+          <h1 className="text-[26px] sm:text-3xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight leading-snug">
+            スマートコピーで
+            <span className="text-blue-600 dark:text-blue-400">1発入力</span>
           </h1>
           <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed max-w-md mx-auto">
             一度答えた予定を、別の調整でも使い回せる。
+            <br />
+            並行する調整が重なるほどラクになります。
           </p>
         </div>
 
