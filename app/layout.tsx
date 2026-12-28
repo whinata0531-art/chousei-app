@@ -6,6 +6,7 @@ import { Analytics } from '@vercel/analytics/react';
 import InAppBrowserWarning from "./components/InAppBrowserWarning";
 import LegalReturnTracker from "./components/LegalReturnTracker";
 import AppFooter from "./components/AppFooter";
+import { DOMAIN_MIGRATION_SCRIPT } from "@/lib/domainMigration";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,6 +29,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: DOMAIN_MIGRATION_SCRIPT }} />
+      </head>
       <body
         className={`${geistSans.variable} antialiased`}
       >

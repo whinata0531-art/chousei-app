@@ -1,14 +1,14 @@
 {
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/api/:path*",
       "has": [
         {
           "type": "host",
           "value": "chousei-app-ten.vercel.app"
         }
       ],
-      "destination": "https://www.saikyochousei.app/:path*",
+      "destination": "https://www.saikyochousei.app/api/:path*",
       "permanent": true
     }
   ]

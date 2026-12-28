@@ -1,0 +1,141 @@
+// 旧本番ドメインから新本番ドメインへ、クライアント側の localStorage データを
+// URL フラグメント（#migrate=...、サーバーログに送信されない）経由で自動引き継ぎする同期スクリプト。
+
+export const LEGACY_HOST = 'chousei-app-ten.vercel.app';
+export const NEW_ORIGIN = 'https://www.saikyochousei.app';
+
+export const DOMAIN_MIGRATION_SCRIPT = `
+(function () {
+  var LEGACY_HOST = '${LEGACY_HOST}';
+  var NEW_ORIGIN = '${NEW_ORIGIN}';
+  var HASH_PREFIX = '#migrate=';
+  var MIGRATED_FLAG = 'migratedFromLegacy';
+  var DATA_KEYS = [
+    'deviceGuestId',
+    'hostEventHistory',
+    'weeklyRoutine',
+    'routineDetailedMode',
+    'lastGuestName'
+  ];
+  var MAX_ENCODED_LEN = 32000;
+
+  function encodeBase64Url(str) {
+    var bytes = new TextEncoder().encode(str);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) {
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeBase64Url(b64u) {
+    var b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return new TextDecoder().decode(bytes);
+  }
+
+  function buildPayload(keys) {
+    var payload = {};
+    var hasAny = false;
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var v = localStorage.getItem(k);
+      if (v !== null && v !== '') {
+        payload[k] = v;
+        hasAny = true;
+      }
+    }
+    return hasAny ? payload : null;
+  }
+
+  // 1) 送信側: 旧本番ドメインで開かれたら localStorage を回収して新ドメインへ即転送
+  if (window.location.hostname === LEGACY_HOST) {
+    var targetBase = NEW_ORIGIN + window.location.pathname + window.location.search;
+    try {
+      var payload = buildPayload(DATA_KEYS);
+      if (payload) {
+        var encoded = encodeBase64Url(JSON.stringify(payload));
+        if (encoded.length > MAX_ENCODED_LEN) {
+          delete payload.hostEventHistory;
+          encoded = encodeBase64Url(JSON.stringify(payload));
+        }
+        if (encoded.length > MAX_ENCODED_LEN) {
+          delete payload.weeklyRoutine;
+          encoded = encodeBase64Url(JSON.stringify(payload));
+        }
+        if (encoded.length <= MAX_ENCODED_LEN) {
+          window.location.replace(targetBase + HASH_PREFIX + encoded);
+          return;
+        }
+      }
+    } catch (e) {}
+    window.location.replace(targetBase + window.location.hash);
+    return;
+  }
+
+  // 2) 受信側: #migrate=... が付いていれば React 初期化前に localStorage へ復元してURLを掃除
+  var hash = window.location.hash || '';
+  if (hash.indexOf(HASH_PREFIX) === 0) {
+    var raw = hash.slice(HASH_PREFIX.length);
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch (e) {}
+    try {
+      var data = JSON.parse(decodeBase64Url(raw));
+      if (!data || typeof data !== 'object') return;
+      var alreadyMigrated = localStorage.getItem(MIGRATED_FLAG) === '1';
+
+      if (!alreadyMigrated && typeof data.deviceGuestId === 'string' && data.deviceGuestId.length > 0) {
+        localStorage.setItem('deviceGuestId', data.deviceGuestId);
+      }
+
+      if (typeof data.weeklyRoutine === 'string' && data.weeklyRoutine.length > 0) {
+        if (!alreadyMigrated || !localStorage.getItem('weeklyRoutine')) {
+          localStorage.setItem('weeklyRoutine', data.weeklyRoutine);
+        }
+      }
+
+      if (data.routineDetailedMode === 'true' || data.routineDetailedMode === 'false') {
+        if (!alreadyMigrated || localStorage.getItem('routineDetailedMode') === null) {
+          localStorage.setItem('routineDetailedMode', data.routineDetailedMode);
+        }
+      }
+
+      if (typeof data.lastGuestName === 'string' && data.lastGuestName.length > 0) {
+        if (!alreadyMigrated || !localStorage.getItem('lastGuestName')) {
+          localStorage.setItem('lastGuestName', data.lastGuestName);
+        }
+      }
+
+      if (typeof data.hostEventHistory === 'string' && data.hostEventHistory.length > 0) {
+        try {
+          var incoming = JSON.parse(data.hostEventHistory);
+          if (Array.isArray(incoming)) {
+            var currentRaw = localStorage.getItem('hostEventHistory');
+            var current = currentRaw ? JSON.parse(currentRaw) : [];
+            if (!Array.isArray(current)) current = [];
+            var seen = {};
+            var merged = [];
+            var baseList = alreadyMigrated ? current.concat(incoming) : incoming.concat(current);
+            for (var j = 0; j < baseList.length; j++) {
+              var item = baseList[j];
+              if (item && typeof item.title === 'string' && !seen[item.title]) {
+                seen[item.title] = true;
+                merged.push(item);
+              }
+            }
+            localStorage.setItem('hostEventHistory', JSON.stringify(merged.slice(0, 5)));
+          }
+        } catch (e) {}
+      }
+
+      localStorage.setItem(MIGRATED_FLAG, '1');
+    } catch (e) {}
+  }
+})();
+`;
