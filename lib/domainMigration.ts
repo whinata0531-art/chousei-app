@@ -8,8 +8,12 @@ export const DOMAIN_MIGRATION_SCRIPT = `
 (function () {
   var LEGACY_HOST = '${LEGACY_HOST}';
   var NEW_ORIGIN = '${NEW_ORIGIN}';
+  var NEW_HOST = 'www.saikyochousei.app';
   var HASH_PREFIX = '#migrate=';
+  var CHECK_LEGACY_HASH = '#checklegacy=1';
+  var NO_LEGACY_HASH = '#nolegacy=1';
   var MIGRATED_FLAG = 'migratedFromLegacy';
+  var SESSION_CHECKED_KEY = 'legacyCheckedOnce';
   var DATA_KEYS = [
     'deviceGuestId',
     'hostEventHistory',
@@ -18,6 +22,9 @@ export const DOMAIN_MIGRATION_SCRIPT = `
     'lastGuestName'
   ];
   var MAX_ENCODED_LEN = 32000;
+  var ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+  var isInApp = /Line|Instagram|FBAV|Discord|Twitter/i.test(ua);
+  var isBot = /Googlebot|bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|facebookexternalhit|Twitterbot|Linespider|bot|crawler|spider/i.test(ua);
 
   function encodeBase64Url(str) {
     var bytes = new TextEncoder().encode(str);
@@ -54,7 +61,10 @@ export const DOMAIN_MIGRATION_SCRIPT = `
   }
 
   // 1) 送信側: 旧本番ドメインで開かれたら localStorage を回収して新ドメインへ即転送
+  //    ただし LINE 等のアプリ内ブラウザは外部ブラウザ起動時に旧ドメインのデータを拾えるよう転送せず留める
   if (window.location.hostname === LEGACY_HOST) {
+    if (isInApp) return;
+    var isLegacyCheck = (window.location.hash || '') === CHECK_LEGACY_HASH;
     var targetBase = NEW_ORIGIN + window.location.pathname + window.location.search;
     try {
       var payload = buildPayload(DATA_KEYS);
@@ -74,7 +84,7 @@ export const DOMAIN_MIGRATION_SCRIPT = `
         }
       }
     } catch (e) {}
-    window.location.replace(targetBase + window.location.hash);
+    window.location.replace(targetBase + (isLegacyCheck ? NO_LEGACY_HASH : window.location.hash));
     return;
   }
 
@@ -108,8 +118,20 @@ export const DOMAIN_MIGRATION_SCRIPT = `
     return false;
   }
 
-  // 2) 受信側: #migrate=... が付いていれば React 初期化前に localStorage へ復元してURLを掃除
+  // 2) 受信側: #nolegacy=1 で戻ってきた場合は URL を掃除して移行確認済みにする
   var hash = window.location.hash || '';
+  if (hash === NO_LEGACY_HASH) {
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch (e) {}
+    try {
+      localStorage.setItem(MIGRATED_FLAG, '1');
+      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(SESSION_CHECKED_KEY, '1');
+    } catch (e) {}
+    return;
+  }
+
+  // 3) 受信側: #migrate=... が付いていれば React 初期化前に localStorage へ復元してURLを掃除
   if (hash.indexOf(HASH_PREFIX) === 0) {
     var raw = hash.slice(HASH_PREFIX.length);
     try {
@@ -172,6 +194,20 @@ export const DOMAIN_MIGRATION_SCRIPT = `
       }
 
       localStorage.setItem(MIGRATED_FLAG, '1');
+      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(SESSION_CHECKED_KEY, '1');
+    } catch (e) {}
+    return;
+  }
+
+  // 4) 新ドメインに通常ブラウザで直接来た場合、未移行かつ実データなしなら1回だけ旧ドメインを自動回収
+  if (window.location.hostname === NEW_HOST && !isInApp && !isBot) {
+    try {
+      var alreadyDone = localStorage.getItem(MIGRATED_FLAG) === '1';
+      var sessionDone = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SESSION_CHECKED_KEY) === '1';
+      if (!alreadyDone && !sessionDone && !hasLocalRealData()) {
+        if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(SESSION_CHECKED_KEY, '1');
+        window.location.replace('https://' + LEGACY_HOST + window.location.pathname + window.location.search + CHECK_LEGACY_HASH);
+      }
     } catch (e) {}
   }
 })();
