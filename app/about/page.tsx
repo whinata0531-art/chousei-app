@@ -1,139 +1,146 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, CalendarCheck, Repeat2, Clock, ShieldCheck } from 'lucide-react';
-import BrandLogo from '@/app/components/BrandLogo';
+import { ArrowRight } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: '最強調整について',
+  title: {
+    absolute: '最強調整とは｜回答を再利用できる日程調整アプリ',
+  },
   description:
-    '最強調整は、登録不要ですぐ使える無料の日程調整アプリです。Googleカレンダー連携による予定の自動反映、過去回答の再利用、固定シフト登録で、「調整さん」の代わりとしても快適に使えます。',
+    '最強調整は、並行する複数の日程調整をまたいで使える日程調整アプリ。一度答えた予定を再利用できるので、バンドやサークル、ゼミなど複数のグループで繰り返し調整する人ほど楽になります。登録不要・無料。',
   alternates: {
     canonical: '/about',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'ja_JP',
+    siteName: '最強調整',
+    url: 'https://www.saikyochousei.app/about',
+    title: '最強調整｜回答を再利用できる日程調整アプリ',
+    description: '一度答えた予定を、別の調整でも使い回せる日程調整アプリ。登録不要。',
   },
 };
 
 const FEATURES = [
   {
-    icon: CalendarCheck,
-    title: 'Googleカレンダー連携（任意）',
-    body: 'Googleログインしてボタンを押すだけで、すでに予定が入っている候補日時を自動で「×」に反映できます。予定タイトルや内容などの詳細は一切保存せず、ブラウザ上での重複判定のみに使用します。',
+    num: '01',
+    title: '回答をまたいで再利用',
+    body: '一度答えた日時ごとの予定を、並行する別のイベントにもワンタップで反映。同じ週の空き時間を何度も入力し直す手間がなくなります。',
   },
   {
-    icon: Repeat2,
-    title: '過去回答の再利用',
-    body: '複数のイベント調整が並行していても、同じ日時への回答メモを別のイベントへワンタップで反映できるため、毎回同じスケジュールを入力し直す手間を減らせます。',
+    num: '02',
+    title: '固定シフト・Googleカレンダー連携',
+    body: '毎週のバイトや授業は「固定シフト」に登録して一括反映。任意でGoogleカレンダーと連携すれば、予定が入っている候補枠を自動で「×」にできます。',
+    note: '※カレンダー連携は読み取り専用（calendar.events.readonly）でブラウザ上の重複判定のみに使用し、予定の詳細をサーバーに保存することはありません。',
   },
   {
-    icon: Clock,
-    title: '固定シフト登録',
-    body: '毎週のバイト・授業・定例予定などを曜日ごとに登録しておけば、回答画面でワンタップ反映できます。深夜（日跨ぎ）の時間枠にも対応しています。',
+    num: '03',
+    title: '短縮リンクを送るだけ、全員登録不要',
+    body: '期間と曜日を指定した一括作成や深夜枠にも対応。発行された短いリンクをLINE等に貼るだけで、全員ログインなしですぐに回答・集計できます。',
   },
 ] as const;
 
 export default function AboutPage() {
   return (
-    <div className="max-w-2xl mx-auto px-4 space-y-5 pb-6">
-      <div className="sticky top-0 z-30 h-14 -mx-4 px-4 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md border-b border-gray-100 dark:border-gray-800/80 flex items-center justify-between">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-3.5 py-2 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors shadow-sm"
-        >
-          <ArrowLeft size={16} /> イベント作成
-        </Link>
-        <Link
-          href="/privacy"
-          className="text-xs font-bold text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-        >
-          プライバシーポリシー →
-        </Link>
-      </div>
+    <main className="max-w-xl mx-auto px-4 pt-10 sm:pt-14 pb-8 space-y-10 sm:space-y-12">
+      {/* ヒーローセクション */}
+      <section className="text-center space-y-5">
+        <img
+          src="/logo.png"
+          alt="最強調整"
+          width={949}
+          height={254}
+          className="h-11 sm:h-13 w-auto mx-auto object-contain select-none"
+        />
 
-      <article className="bg-white dark:bg-gray-900 rounded-xl shadow-md border-t-4 border-t-blue-500 p-6 sm:p-8 space-y-7">
-        <header className="space-y-3 border-b dark:border-gray-800 pb-5">
-          <div className="flex items-center">
-            <BrandLogo />
-          </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-gray-800 dark:text-gray-100 leading-snug">
-            無料で使える、Googleカレンダー連携対応の日程調整アプリ
+        <div className="space-y-3">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight leading-snug">
+            一度答えた予定を、
+            <br />
+            別の調整でも使い回せる。
           </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-            最強調整は、アカウント登録・ログインなしですぐに使えるシンプルな日程調整サービスです。飲み会・ゼミ・サークル・打ち合わせなど、複数人の予定をまとめる場面で「調整さん」の代わりとしても気軽に使えます。
+          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed max-w-md mx-auto">
+            バンド・サークル・ゼミなど、複数の日程調整を並行して進める人のための日程調整アプリ。
           </p>
-        </header>
+        </div>
 
-        <section className="space-y-3">
-          <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
-            主な特徴
-          </h2>
-          <div className="space-y-3">
-            {FEATURES.map(({ icon: Icon, title, body }) => (
-              <div
-                key={title}
-                className="flex items-start gap-3 p-4 rounded-xl bg-gray-50/80 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800"
-              >
-                <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                  <Icon size={18} />
-                </div>
-                <div className="space-y-1 min-w-0">
-                  <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100">
-                    {title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                    {body}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
-            使い方
-          </h2>
-          <ol className="space-y-2 text-sm text-gray-600 dark:text-gray-400 list-decimal pl-5 leading-relaxed">
-            <li>イベント名と候補日時を入力して作成します（期間・曜日指定の一括作成にも対応）。</li>
-            <li>発行された短縮 URL を LINE やグループチャットで共有します。</li>
-            <li>参加者が ⭕️・🔺・❌ で回答すると、リアルタイムで集計されます。</li>
-          </ol>
-        </section>
-
-        <section className="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/40 space-y-2 text-xs sm:text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-          <div className="flex items-center gap-2 font-bold text-gray-800 dark:text-gray-100">
-            <ShieldCheck size={17} className="text-blue-600 dark:text-blue-400 shrink-0" />
-            <span>Googleデータの取り扱いについて</span>
-          </div>
-          <p className="text-gray-600 dark:text-gray-400">
-            Googleカレンダー連携は任意機能です。読み取り専用権限（
-            <code className="text-xs bg-white dark:bg-gray-800 px-1.5 py-0.5 rounded border dark:border-gray-700">
-              calendar.events.readonly
-            </code>
-            ）で予定の重複を判定するためだけに利用し、予定の詳細データをサーバーへ保存・第三者提供することはありません。詳しくは
-            <Link
-              href="/privacy"
-              className="text-blue-600 dark:text-blue-400 font-bold underline hover:opacity-80 mx-0.5"
-            >
-              プライバシーポリシー
-            </Link>
-            をご覧ください。
-          </p>
-        </section>
-
-        <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
+        <div className="pt-2 space-y-2.5">
           <Link
             href="/"
-            className="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl text-center shadow-sm transition-colors"
+            className="w-full sm:w-auto sm:min-w-[280px] inline-flex items-center justify-center gap-2 py-4 px-7 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-base font-extrabold rounded-2xl shadow-md shadow-blue-600/20 transition"
           >
-            今すぐイベントを作成する
+            <span>さっそくイベントを作成する</span>
+            <ArrowRight size={18} />
           </Link>
-          <Link
-            href="/contact"
-            className="py-3 px-4 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm font-bold rounded-xl text-center transition-colors"
-          >
-            お問い合わせ
-          </Link>
+          <p className="text-xs font-bold text-gray-500 dark:text-gray-400">
+            アカウント登録不要・ずっと無料
+          </p>
         </div>
-      </article>
-    </div>
+      </section>
+
+      {/* イントロ紹介カード */}
+      <section className="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border border-gray-200/80 dark:border-gray-800 p-5 sm:p-7 space-y-3.5">
+        <h2 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-gray-100 leading-snug">
+          複数の調整が重なるほど、圧倒的にラクになる
+        </h2>
+        <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+          従来の日程調整ツールでは、調整のたびに自分の空き時間を入力し直す必要がありました。最強調整では一度回答した予定を再利用できるため、2つ目、3つ目の調整では入力の手間がほぼなくなります。
+        </p>
+        <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+          アカペラのバンド練習、サークルの行事、ゼミや研究室の集まりなど、調整が重なる場面で真価を発揮します。ゲストは登録不要で、リンクを開いて答えるだけ。主催者もアカウント作成なしでイベントを作成できます。
+        </p>
+      </section>
+
+      {/* 3つの特徴 */}
+      <section className="space-y-3.5">
+        <h2 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-gray-100 px-1">
+          最強調整の3つの特徴
+        </h2>
+        <div className="space-y-3">
+          {FEATURES.map(feature => (
+            <div
+              key={feature.num}
+              className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-5 sm:p-6 space-y-2"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs font-extrabold tracking-wider text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/15 px-2 py-0.5 rounded-md tabular-nums">
+                  {feature.num}
+                </span>
+                <h3 className="text-sm sm:text-base font-extrabold text-gray-900 dark:text-gray-100">
+                  {feature.title}
+                </h3>
+              </div>
+              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                {feature.body}
+              </p>
+              {'note' in feature && (
+                <p className="text-[11px] text-gray-500 dark:text-gray-500 leading-relaxed pt-1">
+                  {feature.note}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ボトムCTA */}
+      <section className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/90 dark:border-blue-800/60 rounded-2xl p-6 sm:p-8 text-center space-y-4">
+        <div className="space-y-1.5">
+          <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-gray-100">
+            さっそく日程調整をはじめよう
+          </h2>
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+            アカウント作成なし・30秒で共有リンクを発行できます。
+          </p>
+        </div>
+        <Link
+          href="/"
+          className="w-full sm:w-auto sm:min-w-[280px] inline-flex items-center justify-center gap-2 py-4 px-7 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-base font-extrabold rounded-2xl shadow-md shadow-blue-600/20 transition"
+        >
+          <span>さっそくイベントを作成する</span>
+          <ArrowRight size={18} />
+        </Link>
+      </section>
+    </main>
   );
 }

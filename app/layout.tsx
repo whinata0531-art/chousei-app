@@ -17,11 +17,11 @@ const geistSans = Geist({
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.saikyochousei.app'),
   title: {
-    default: '最強調整｜Googleカレンダー連携・無料で使える日程調整アプリ',
+    default: '最強調整｜回答を再利用できる日程調整アプリ',
     template: '%s｜最強調整',
   },
   description:
-    '登録・ログイン不要ですぐ使える無料の日程調整アプリ。Googleカレンダー連携で予定を自動反映でき、固定シフトや過去回答の再利用で、複数の調整もまとめてサクッと入力できます。',
+    '最強調整は、並行する複数の日程調整をまたいで使える日程調整アプリ。一度答えた予定を再利用できるので、バンドやサークル、ゼミなど複数のグループで繰り返し調整する人ほど楽になります。登録不要・無料。',
   alternates: {
     canonical: '/',
   },
@@ -30,9 +30,13 @@ export const metadata: Metadata = {
     locale: 'ja_JP',
     siteName: '最強調整',
     url: 'https://www.saikyochousei.app',
-    title: '最強調整｜Googleカレンダー連携・無料で使える日程調整アプリ',
-    description:
-      '登録・ログイン不要ですぐ使える無料の日程調整アプリ。Googleカレンダー連携で予定を自動反映でき、固定シフトや過去回答の再利用で、複数の調整もまとめてサクッと入力できます。',
+    title: '最強調整｜回答を再利用できる日程調整アプリ',
+    description: '一度答えた予定を、別の調整でも使い回せる日程調整アプリ。登録不要。',
+  },
+  twitter: {
+    card: 'summary',
+    title: '最強調整｜回答を再利用できる日程調整アプリ',
+    description: '一度答えた予定を、別の調整でも使い回せる日程調整アプリ。登録不要。',
   },
   manifest: '/manifest.json',
   verification: {
