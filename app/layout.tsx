@@ -15,9 +15,26 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "最強調整",
-  description: "最強の日程調整アプリ",
-  manifest: '/manifest.json', // 💡 この1行を足すだけ！
+  metadataBase: new URL('https://www.saikyochousei.app'),
+  title: {
+    default: '最強調整｜Googleカレンダー連携・無料で使える日程調整アプリ',
+    template: '%s｜最強調整',
+  },
+  description:
+    '登録・ログイン不要ですぐ使える無料の日程調整アプリ。Googleカレンダー連携で予定を自動反映でき、固定シフトや過去回答の再利用で、複数の調整もまとめてサクッと入力できます。',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'ja_JP',
+    siteName: '最強調整',
+    url: 'https://www.saikyochousei.app',
+    title: '最強調整｜Googleカレンダー連携・無料で使える日程調整アプリ',
+    description:
+      '登録・ログイン不要ですぐ使える無料の日程調整アプリ。Googleカレンダー連携で予定を自動反映でき、固定シフトや過去回答の再利用で、複数の調整もまとめてサクッと入力できます。',
+  },
+  manifest: '/manifest.json',
   verification: {
     google: 'cNO-ZN6RQNJUeYvsDhlZPDeK5IiZq88xxwd9g7D-dkM',
   },
