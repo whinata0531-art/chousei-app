@@ -2,7 +2,7 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { Settings, Home, ArrowUp, Edit3, Share2, Check } from 'lucide-react';
+import { Settings, ArrowLeft, ArrowUp, Edit3, Share2, Check } from 'lucide-react';
 import { useEventLogic } from '../../hooks/useEventLogic';
 import { buildShortEventUrl, copyTextToClipboard } from '@/lib/utils';
 
@@ -63,8 +63,8 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
 
       {/* 〜〜 ヘッダー部分 〜〜 */}
       <div className="flex justify-between items-center mb-6">
-        <Link href="/" className="flex items-center gap-1 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors shadow-sm">
-          <Home size={16} /> トップ
+        <Link href="/" className="flex items-center gap-1.5 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-3.5 py-2 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors shadow-sm whitespace-nowrap">
+          <ArrowLeft size={16} /> イベント作成
         </Link>
         <div className="flex items-center gap-2">
           <RecentEventsModal

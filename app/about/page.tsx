@@ -38,7 +38,7 @@ export default function AboutPage() {
           href="/"
           className="inline-flex items-center gap-1.5 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-3.5 py-2 rounded-lg font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors shadow-sm"
         >
-          <ArrowLeft size={16} /> トップ
+          <ArrowLeft size={16} /> イベント作成
         </Link>
         <Link
           href="/privacy"

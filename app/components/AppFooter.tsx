@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import { isLegalPath, saveLegalReturnPath } from '@/lib/utils';
 
 const FOOTER_ITEMS = [
-  { href: '/about', label: '最強調整について' },
   { href: '/terms', label: '利用規約' },
   { href: '/privacy', label: 'プライバシーポリシー' },
   { href: '/contact', label: 'お問い合わせ' },

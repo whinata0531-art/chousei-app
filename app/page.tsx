@@ -97,7 +97,13 @@ export default function TopPage() {
       {toastBar}
       <div className="flex justify-between items-center px-1 mb-6">
         <h1 className="flex items-center shrink-0">
-          <BrandLogo />
+          <Link
+            href="/about"
+            aria-label="最強調整について"
+            className="inline-flex items-center hover:opacity-80 active:scale-[0.98] transition"
+          >
+            <BrandLogo />
+          </Link>
         </h1>
         <div className="flex items-center gap-2 shrink-0">
           <RecentEventsModal
