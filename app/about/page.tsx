@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import ScrollToTopButton from '@/app/components/ScrollToTopButton';
 
 export const metadata: Metadata = {
   title: {
@@ -24,25 +25,25 @@ export const metadata: Metadata = {
 const FEATURES = [
   {
     num: '01',
-    title: '回答をまたいで再利用',
-    body: '一度答えた日時ごとの予定を、並行する別のイベントにもワンタップで反映。同じ週の空き時間を何度も入力し直す手間がなくなります。',
+    title: '過去の回答をそのまま再利用',
+    body: '別のイベントで答えた日時ごとの予定を、ワンタップでまとめて反映できます。同じ週にいくつ調整が重なっても、何度も入力し直す必要はありません。',
   },
   {
     num: '02',
     title: '固定シフト・Googleカレンダー連携',
-    body: '毎週のバイトや授業は「固定シフト」に登録して一括反映。任意でGoogleカレンダーと連携すれば、予定が入っている候補枠を自動で「×」にできます。',
-    note: '※カレンダー連携は読み取り専用（calendar.events.readonly）でブラウザ上の重複判定のみに使用し、予定の詳細をサーバーに保存することはありません。',
+    body: '毎週のバイトや授業は固定シフトに登録して一括反映。任意でGoogleカレンダーと連携すれば、予定が入っている枠を自動で「×」にできます。',
+    note: '※読み取り専用（calendar.events.readonly）で重複判定のみに使用し、予定の詳細を保存することはありません。',
   },
   {
     num: '03',
-    title: '短縮リンクを送るだけ、全員登録不要',
-    body: '期間と曜日を指定した一括作成や深夜枠にも対応。発行された短いリンクをLINE等に貼るだけで、全員ログインなしですぐに回答・集計できます。',
+    title: '作る側も、送る側も手間いらず',
+    body: '期間と曜日を指定した一括作成や深夜枠にも対応。発行された短縮リンクをLINEなどに貼るだけで、そのまま回答と集計を始められます。',
   },
 ] as const;
 
 export default function AboutPage() {
   return (
-    <main className="max-w-xl mx-auto px-4 pt-10 sm:pt-14 pb-8 space-y-10 sm:space-y-12">
+    <main className="max-w-xl mx-auto px-4 pt-10 sm:pt-14 pb-6 space-y-9 sm:space-y-11">
       {/* ヒーローセクション */}
       <section className="text-center space-y-5">
         <img
@@ -60,7 +61,9 @@ export default function AboutPage() {
             別の調整でも使い回せる。
           </h1>
           <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed max-w-md mx-auto">
-            バンド・サークル・ゼミなど、複数の日程調整を並行して進める人のための日程調整アプリ。
+            並行する複数の日程調整をまとめてラクにする、
+            <br className="hidden sm:inline" />
+            登録不要の日程調整アプリ。
           </p>
         </div>
 
@@ -73,7 +76,7 @@ export default function AboutPage() {
             <ArrowRight size={18} />
           </Link>
           <p className="text-xs font-bold text-gray-500 dark:text-gray-400">
-            アカウント登録不要・ずっと無料
+            登録不要・ずっと無料
           </p>
         </div>
       </section>
@@ -81,20 +84,20 @@ export default function AboutPage() {
       {/* イントロ紹介カード */}
       <section className="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border border-gray-200/80 dark:border-gray-800 p-5 sm:p-7 space-y-3.5">
         <h2 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-gray-100 leading-snug">
-          複数の調整が重なるほど、圧倒的にラクになる
+          複数の調整が重なるほど、ラクになる
         </h2>
         <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-          従来の日程調整ツールでは、調整のたびに自分の空き時間を入力し直す必要がありました。最強調整では一度回答した予定を再利用できるため、2つ目、3つ目の調整では入力の手間がほぼなくなります。
+          従来の日程調整ツールでは、イベントごとに自分の空き時間を毎回入力し直す必要がありました。最強調整なら一度回答した予定を次の調整でも再利用できるため、2つ目・3つ目の入力の手間がほとんどかかりません。
         </p>
         <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-          アカペラのバンド練習、サークルの行事、ゼミや研究室の集まりなど、調整が重なる場面で真価を発揮します。ゲストは登録不要で、リンクを開いて答えるだけ。主催者もアカウント作成なしでイベントを作成できます。
+          バンド練習、サークルの行事、ゼミや研究室の集まりなど、複数のグループで調整が重なる場面にぴったり。主催者もゲストもアカウント作成なしですぐに使えます。
         </p>
       </section>
 
       {/* 3つの特徴 */}
       <section className="space-y-3.5">
         <h2 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-gray-100 px-1">
-          最強調整の3つの特徴
+          できること
         </h2>
         <div className="space-y-3">
           {FEATURES.map(feature => (
@@ -123,24 +126,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ボトムCTA */}
-      <section className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/90 dark:border-blue-800/60 rounded-2xl p-6 sm:p-8 text-center space-y-4">
-        <div className="space-y-1.5">
-          <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-gray-100">
-            さっそく日程調整をはじめよう
-          </h2>
-          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
-            アカウント作成なし・30秒で共有リンクを発行できます。
-          </p>
-        </div>
-        <Link
-          href="/"
-          className="w-full sm:w-auto sm:min-w-[280px] inline-flex items-center justify-center gap-2 py-4 px-7 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-base font-extrabold rounded-2xl shadow-md shadow-blue-600/20 transition"
-        >
-          <span>さっそくイベントを作成する</span>
-          <ArrowRight size={18} />
-        </Link>
-      </section>
+      <ScrollToTopButton />
     </main>
   );
 }

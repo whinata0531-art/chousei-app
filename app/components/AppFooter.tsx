@@ -19,9 +19,16 @@ export default function AppFooter() {
   if (visibleItems.length === 0) return null;
 
   const isEditPage = pathname.startsWith('/event/') && pathname.endsWith('/edit');
+  const isAboutPage = pathname === '/about';
   const hasBottomFixedBar = pathname === '/' || pathname.startsWith('/event/');
-  // 下部固定バー＋「上に戻る」ボタン（作成・回答: 下96〜152px / 編集: 下112〜168px）より上に文字が来るよう余白を確保
-  const bottomPaddingClass = isEditPage ? 'pb-44' : hasBottomFixedBar ? 'pb-40' : 'pb-10';
+  // 下部固定バー＋「上に戻る」ボタン（作成・回答: 下96〜152px / 編集: 下112〜168px / 紹介: 下24〜80px）より上に文字が来るよう余白を確保
+  const bottomPaddingClass = isEditPage
+    ? 'pb-44'
+    : hasBottomFixedBar
+    ? 'pb-40'
+    : isAboutPage
+    ? 'pb-24'
+    : 'pb-10';
 
   const handleClick = () => {
     if (!inLegalFlow) saveLegalReturnPath();
