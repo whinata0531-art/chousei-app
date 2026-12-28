@@ -5,6 +5,7 @@ import { Analytics } from '@vercel/analytics/react';
 // 💡 1. 作った警告バーの部品をインポート！
 import InAppBrowserWarning from "./components/InAppBrowserWarning";
 import LegalReturnTracker from "./components/LegalReturnTracker";
+import LegacyDataMerger from "./components/LegacyDataMerger";
 import AppFooter from "./components/AppFooter";
 import { DOMAIN_MIGRATION_SCRIPT } from "@/lib/domainMigration";
 
@@ -42,6 +43,7 @@ export default function RootLayout({
           {/* 💡 2. bodyの一番上にポンッと置く！ */}
           <InAppBrowserWarning />
           <LegalReturnTracker />
+          <LegacyDataMerger />
           
           {children}
           <AppFooter />
