@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Info, ExternalLink } from 'lucide-react';
+import { buildLineExternalBrowserUrl } from '@/lib/domainMigration';
 
 export default function InAppBrowserWarning() {
   const [isInApp, setIsInApp] = useState(false);
@@ -30,16 +31,8 @@ export default function InAppBrowserWarning() {
   // 💡 ボタンを押した時の処理
   const handleOpenExternal = () => {
     if (isLine) {
-      // LINE専用の強制突破コマンド（ハッシュ付きURLや既存パラメータも安全に扱う）
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.set('openExternalBrowser', '1');
-        window.location.href = url.toString();
-      } catch {
-        const currentUrl = window.location.href.split('#')[0];
-        const separator = currentUrl.includes('?') ? '&' : '?';
-        window.location.href = currentUrl + separator + 'openExternalBrowser=1';
-      }
+      // LINE専用の強制突破コマンド（データがあれば _lm= に載せて引き継ぐ）
+      window.location.href = buildLineExternalBrowserUrl(window.location.href);
     } else {
       // インスタ等はどうしても無理なのでアラートでお願いする
       alert('Instagramなどでは自動で開けないため、画面のメニュー（︙など）から「ブラウザで開く」を選んでください。');
