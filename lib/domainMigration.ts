@@ -78,6 +78,36 @@ export const DOMAIN_MIGRATION_SCRIPT = `
     return;
   }
 
+  function hasNonEmptyRoutine(raw) {
+    if (typeof raw !== 'string' || raw.length === 0) return false;
+    try {
+      var obj = JSON.parse(raw);
+      if (!obj || typeof obj !== 'object') return false;
+      var keys = Object.keys(obj);
+      for (var i = 0; i < keys.length; i++) {
+        if (Array.isArray(obj[keys[i]]) && obj[keys[i]].length > 0) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function hasNonEmptyHistory(raw) {
+    if (typeof raw !== 'string' || raw.length === 0) return false;
+    try {
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) && arr.length > 0;
+    } catch (e) {}
+    return false;
+  }
+
+  function hasLocalRealData() {
+    if (hasNonEmptyHistory(localStorage.getItem('hostEventHistory'))) return true;
+    if (hasNonEmptyRoutine(localStorage.getItem('weeklyRoutine'))) return true;
+    var name = localStorage.getItem('lastGuestName');
+    if (typeof name === 'string' && name.trim().length > 0) return true;
+    return false;
+  }
+
   // 2) 受信側: #migrate=... が付いていれば React 初期化前に localStorage へ復元してURLを掃除
   var hash = window.location.hash || '';
   if (hash.indexOf(HASH_PREFIX) === 0) {
@@ -89,25 +119,28 @@ export const DOMAIN_MIGRATION_SCRIPT = `
       var data = JSON.parse(decodeBase64Url(raw));
       if (!data || typeof data !== 'object') return;
       var alreadyMigrated = localStorage.getItem(MIGRATED_FLAG) === '1';
+      var hasRealDataOnNew = hasLocalRealData();
+      var shouldOverwrite = !hasRealDataOnNew;
 
-      if (!alreadyMigrated && typeof data.deviceGuestId === 'string' && data.deviceGuestId.length > 0) {
+      if ((shouldOverwrite || !alreadyMigrated) && typeof data.deviceGuestId === 'string' && data.deviceGuestId.length > 0) {
         localStorage.setItem('deviceGuestId', data.deviceGuestId);
       }
 
       if (typeof data.weeklyRoutine === 'string' && data.weeklyRoutine.length > 0) {
-        if (!alreadyMigrated || !localStorage.getItem('weeklyRoutine')) {
+        if (shouldOverwrite || !hasNonEmptyRoutine(localStorage.getItem('weeklyRoutine'))) {
           localStorage.setItem('weeklyRoutine', data.weeklyRoutine);
         }
       }
 
       if (data.routineDetailedMode === 'true' || data.routineDetailedMode === 'false') {
-        if (!alreadyMigrated || localStorage.getItem('routineDetailedMode') === null) {
+        if (shouldOverwrite || localStorage.getItem('routineDetailedMode') === null) {
           localStorage.setItem('routineDetailedMode', data.routineDetailedMode);
         }
       }
 
       if (typeof data.lastGuestName === 'string' && data.lastGuestName.length > 0) {
-        if (!alreadyMigrated || !localStorage.getItem('lastGuestName')) {
+        var curName = localStorage.getItem('lastGuestName');
+        if (shouldOverwrite || !curName || curName.trim().length === 0) {
           localStorage.setItem('lastGuestName', data.lastGuestName);
         }
       }
@@ -116,20 +149,24 @@ export const DOMAIN_MIGRATION_SCRIPT = `
         try {
           var incoming = JSON.parse(data.hostEventHistory);
           if (Array.isArray(incoming)) {
-            var currentRaw = localStorage.getItem('hostEventHistory');
-            var current = currentRaw ? JSON.parse(currentRaw) : [];
-            if (!Array.isArray(current)) current = [];
-            var seen = {};
-            var merged = [];
-            var baseList = alreadyMigrated ? current.concat(incoming) : incoming.concat(current);
-            for (var j = 0; j < baseList.length; j++) {
-              var item = baseList[j];
-              if (item && typeof item.title === 'string' && !seen[item.title]) {
-                seen[item.title] = true;
-                merged.push(item);
+            if (shouldOverwrite) {
+              localStorage.setItem('hostEventHistory', JSON.stringify(incoming.slice(0, 5)));
+            } else {
+              var currentRaw = localStorage.getItem('hostEventHistory');
+              var current = currentRaw ? JSON.parse(currentRaw) : [];
+              if (!Array.isArray(current)) current = [];
+              var seen = {};
+              var merged = [];
+              var baseList = alreadyMigrated ? current.concat(incoming) : incoming.concat(current);
+              for (var j = 0; j < baseList.length; j++) {
+                var item = baseList[j];
+                if (item && typeof item.title === 'string' && !seen[item.title]) {
+                  seen[item.title] = true;
+                  merged.push(item);
+                }
               }
+              localStorage.setItem('hostEventHistory', JSON.stringify(merged.slice(0, 5)));
             }
-            localStorage.setItem('hostEventHistory', JSON.stringify(merged.slice(0, 5)));
           }
         } catch (e) {}
       }
