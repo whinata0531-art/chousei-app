@@ -40,7 +40,10 @@ export const metadata: Metadata = {
   },
   manifest: '/manifest.json',
   verification: {
-    google: 'cNO-ZN6RQNJUeYvsDhlZPDeK5IiZq88xxwd9g7D-dkM',
+    google: [
+      'cNO-ZN6RQNJUeYvsDhlZPDeK5IiZq88xxwd9g7D-dkM',
+      'ad4dArmbrs4JR7BqCrD2YHP5Ds4LAYgI6ap1BbsRs5U',
+    ],
   },
 };
 
