@@ -55,7 +55,7 @@ export default function GoogleCalendarSection({ user, onLogout }: Props) {
               {user.email}
             </p>
             <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-              回答画面の「Googleカレンダーから自動反映」で予定が被っている枠を一発で ❌ にでき、スマホを変えても同じアカウントで履歴やシフトを引き継げます。
+              回答画面の「Googleカレンダーから自動反映」で予定が被っている枠を一発で × にでき、スマホを変えても同じアカウントで履歴やシフトを引き継げます。
             </p>
             <button
               type="button"
@@ -67,27 +67,6 @@ export default function GoogleCalendarSection({ user, onLogout }: Props) {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700">
-                <p className="font-bold text-gray-800 dark:text-gray-100 mb-1 flex items-center gap-1.5">
-                  <CalendarCheck size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>空き時間を自動判定</span>
-                </p>
-                <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
-                  Googleカレンダーと照合し、予定が入っている候補枠をワンタップで ❌ にできます（予定内容は保存しません）。
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700">
-                <p className="font-bold text-gray-800 dark:text-gray-100 mb-1 flex items-center gap-1.5">
-                  <Cloud size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span>端末間のデータ引き継ぎ</span>
-                </p>
-                <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
-                  機種変更や別ブラウザでも、作成した履歴・固定シフト・過去予定コピーをそのまま復元できます。
-                </p>
-              </div>
-            </div>
-
             <div className="max-w-xs mx-auto space-y-2.5">
               <GoogleLoginButton />
 
@@ -102,6 +81,27 @@ export default function GoogleCalendarSection({ user, onLogout }: Props) {
                   ＞
                   <span className="font-bold bg-white/70 dark:bg-black/20 px-1 rounded mx-0.5">最強調整に移動</span>
                   から進めます（読み取り専用権限のみ使用しています）。
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700">
+                <p className="font-bold text-gray-800 dark:text-gray-100 mb-1 flex items-center gap-1.5">
+                  <CalendarCheck size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>空き時間を自動判定</span>
+                </p>
+                <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
+                  Googleカレンダーと照合し、予定が入っている候補枠をワンタップで × にできます（予定内容は保存しません）。
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700">
+                <p className="font-bold text-gray-800 dark:text-gray-100 mb-1 flex items-center gap-1.5">
+                  <Cloud size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                  <span>端末間のデータ引き継ぎ</span>
+                </p>
+                <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
+                  機種変更や別ブラウザでも、作成した履歴・固定シフト・過去予定コピーをそのまま復元できます。
                 </p>
               </div>
             </div>

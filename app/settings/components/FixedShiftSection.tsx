@@ -257,8 +257,8 @@ export default function FixedShiftSection({
 
               <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed px-0.5">
                 {isDetailedMode
-                  ? '時間帯ごとに ⭕️・🔺・❌ を使い分けて、回答画面へ一括反映できます。'
-                  : '予定がある時間を入れると、回答画面でワンタップで ❌ にできます。'}
+                  ? '時間帯ごとに ◯・△・× を使い分けて、回答画面へ一括反映できます。'
+                  : '予定がある時間を入れると、回答画面でワンタップで × にできます。'}
               </p>
             </div>
 
