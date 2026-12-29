@@ -67,22 +67,8 @@ export default function GoogleCalendarSection({ user, onLogout }: Props) {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="max-w-xs mx-auto space-y-2.5">
+            <div className="max-w-xs mx-auto">
               <GoogleLoginButton />
-
-              <div className="p-3 bg-yellow-50/90 dark:bg-yellow-900/20 rounded-xl text-[11px] text-yellow-800 dark:text-yellow-200 leading-relaxed border border-yellow-200 dark:border-yellow-800/40">
-                <p className="font-bold mb-0.5 flex items-center gap-1.5">
-                  <AlertTriangle size={13} className="text-amber-600 dark:text-amber-400 shrink-0" />
-                  <span>確認画面が出た場合（審査申請準備中）</span>
-                </p>
-                <p className="opacity-90">
-                  「Googleで確認されていません」と表示された場合は、左下の
-                  <span className="font-bold bg-white/70 dark:bg-black/20 px-1 rounded mx-0.5">詳細</span>
-                  ＞
-                  <span className="font-bold bg-white/70 dark:bg-black/20 px-1 rounded mx-0.5">最強調整に移動</span>
-                  から進めます（読み取り専用権限のみ使用しています）。
-                </p>
-              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
@@ -104,6 +90,20 @@ export default function GoogleCalendarSection({ user, onLogout }: Props) {
                   機種変更や別ブラウザでも、作成した履歴・固定シフト・過去予定コピーをそのまま復元できます。
                 </p>
               </div>
+            </div>
+
+            <div className="p-3 bg-yellow-50/90 dark:bg-yellow-900/20 rounded-xl text-[11px] text-yellow-800 dark:text-yellow-200 leading-relaxed border border-yellow-200 dark:border-yellow-800/40">
+              <p className="font-bold mb-0.5 flex items-center gap-1.5">
+                <AlertTriangle size={13} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>確認画面が出た場合（審査申請準備中）</span>
+              </p>
+              <p className="opacity-90">
+                「Googleで確認されていません」と表示された場合は、左下の
+                <span className="font-bold bg-white/70 dark:bg-black/20 px-1 rounded mx-0.5">詳細</span>
+                ＞
+                <span className="font-bold bg-white/70 dark:bg-black/20 px-1 rounded mx-0.5">最強調整に移動</span>
+                から進めます（読み取り専用権限のみ使用しています）。
+              </p>
             </div>
           </div>
         )}
