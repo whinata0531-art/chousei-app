@@ -124,6 +124,22 @@ export const DOMAIN_MIGRATION_SCRIPT = `
   var isNewHost = host === 'www.saikyochousei.app' || host === 'saikyochousei.app';
   if (!isLegacyHost && !isNewHost) return;
 
+  var rawSearch = window.location.search || '';
+  var rawHash = window.location.hash || '';
+  var isOAuthCallback =
+    /(?:^|[#&?])(access_token|refresh_token|provider_token|error_description)=/.test(rawHash) ||
+    /(?:^|[?&])(code|error_description)=/.test(rawSearch);
+  if (isOAuthCallback) {
+    if (isLegacyHost) {
+      window.location.replace(NEW_ORIGIN + window.location.pathname + rawSearch + rawHash);
+    }
+    return;
+  }
+
+  var isStandalone =
+    (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) ||
+    (typeof navigator !== 'undefined' && navigator.standalone === true);
+
   var ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
   var isLineInApp = /Line\\//i.test(ua);
   var isInApp = /Line\\/|Instagram|FBAV|FBAN|Discord|Twitter/i.test(ua);
@@ -471,8 +487,8 @@ export const DOMAIN_MIGRATION_SCRIPT = `
     return;
   }
 
-  // 6) 新ドメインへの通常ブラウザ直接アクセス時の初回自動回収（1回だけ）
-  if (isNewHost && !isInApp && !isBot) {
+  // 6) 新ドメインへの通常ブラウザ直接アクセス時の初回自動回収（1回だけ・Standalone PWAは対象外）
+  if (isNewHost && !isInApp && !isBot && !isStandalone) {
     try {
       var alreadyDone = localStorage.getItem(MIGRATED_FLAG) === '1';
       var sessionDone = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SESSION_CHECKED_KEY) === '1';

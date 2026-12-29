@@ -13,7 +13,7 @@ export default function GoogleLoginButton({ label = 'Google でログイン' }: 
           access_type: 'offline',
           prompt: 'consent',
         },
-        redirectTo: window.location.href,
+        redirectTo: `${window.location.origin}${window.location.pathname}`,
       },
     });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
@@ -34,6 +34,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const [deviceGuestId, setDeviceGuestId] = useState('');
   const [user, setUser] = useState<any>(null);
+  const mergedUserIdRef = useRef<string | null>(null);
 
   const [routine, setRoutine] = useState<WeeklyRoutine>(EMPTY_ROUTINE);
   const [savedRoutine, setSavedRoutine] = useState<WeeklyRoutine>(EMPTY_ROUTINE);
@@ -110,7 +111,84 @@ export default function SettingsPage() {
       }
     };
 
-    void loadAndSyncRoutine(currentGuestId);
+    // PWA等でローカルが空の項目をクラウドから補完する
+    const restoreCloudProfileToLocal = async (targetUserId: string) => {
+      try {
+        const curName = localStorage.getItem('lastGuestName');
+        if (!curName || curName.trim().length === 0) {
+          const { data: latestRes } = await supabase
+            .from('responses')
+            .select('guest_name')
+            .eq('guest_id', targetUserId)
+            .order('updated_at', { ascending: false })
+            .limit(1);
+          const restoredName = latestRes?.[0]?.guest_name;
+          if (typeof restoredName === 'string' && restoredName.trim().length > 0) {
+            localStorage.setItem('lastGuestName', restoredName);
+          }
+        }
+      } catch {}
+
+      try {
+        let hasHistory = false;
+        const curHistoryRaw = localStorage.getItem('hostEventHistory');
+        if (curHistoryRaw) {
+          const parsed = JSON.parse(curHistoryRaw);
+          hasHistory = Array.isArray(parsed) && parsed.length > 0;
+        }
+        if (!hasHistory) {
+          const { data: recents } = await supabase
+            .from('user_recent_events')
+            .select('event_id')
+            .eq('guest_id', targetUserId)
+            .order('accessed_at', { ascending: false })
+            .limit(20);
+          const eventIds = (recents || []).map((r: any) => r.event_id).filter(Boolean);
+          if (eventIds.length > 0) {
+            const { data: hostEvents } = await supabase
+              .from('events')
+              .select('id, title')
+              .eq('host_id', targetUserId)
+              .in('id', eventIds);
+            if (hostEvents && hostEvents.length > 0) {
+              const hostEventMap = new Map<string, string>();
+              hostEvents.forEach((ev: any) => hostEventMap.set(ev.id, ev.title));
+              const orderedHostIds = eventIds.filter((id: string) => hostEventMap.has(id)).slice(0, 5);
+              if (orderedHostIds.length > 0) {
+                const { data: slotRows } = await supabase
+                  .from('slots')
+                  .select('event_id, start_at, end_at')
+                  .in('event_id', orderedHostIds)
+                  .order('start_at');
+                const slotMap = new Map<string, { startAt: string; endAt: string }[]>();
+                (slotRows || []).forEach((s: any) => {
+                  const list = slotMap.get(s.event_id) || [];
+                  list.push({
+                    startAt: String(s.start_at).substring(0, 16),
+                    endAt: String(s.end_at).substring(0, 16),
+                  });
+                  slotMap.set(s.event_id, list);
+                });
+                const seenTitles = new Set<string>();
+                const restoredHistory: { title: string; slots: { startAt: string; endAt: string }[] }[] = [];
+                for (const id of orderedHostIds) {
+                  const evTitle = hostEventMap.get(id) || '';
+                  if (!evTitle || seenTitles.has(evTitle)) continue;
+                  seenTitles.add(evTitle);
+                  restoredHistory.push({
+                    title: evTitle,
+                    slots: slotMap.get(id) || [],
+                  });
+                }
+                if (restoredHistory.length > 0) {
+                  localStorage.setItem('hostEventHistory', JSON.stringify(restoredHistory.slice(0, 5)));
+                }
+              }
+            }
+          }
+        }
+      } catch {}
+    };
 
     const checkAuthAndMerge = async (session: any) => {
       if (session?.provider_token) {
@@ -121,28 +199,104 @@ export default function SettingsPage() {
       }
 
       if (session?.user) {
+        const targetUserId = session.user.id as string;
         setUser(session.user);
 
-        if (currentGuestId && currentGuestId !== session.user.id) {
-          await Promise.all([
-            supabase.from('events').update({ host_id: session.user.id }).eq('host_id', currentGuestId),
-            supabase.from('responses').update({ guest_id: session.user.id }).eq('guest_id', currentGuestId),
-            supabase.from('user_recent_events').update({ guest_id: session.user.id }).eq('guest_id', currentGuestId),
-            supabase.from('user_smart_copies').update({ guest_id: session.user.id }).eq('guest_id', currentGuestId),
-          ]);
+        if (mergedUserIdRef.current === targetUserId) return;
+        mergedUserIdRef.current = targetUserId;
 
-          localStorage.setItem('deviceGuestId', session.user.id);
-          setDeviceGuestId(session.user.id);
-          currentGuestId = session.user.id;
-          await loadAndSyncRoutine(session.user.id);
+        if (currentGuestId && currentGuestId !== targetUserId) {
+          try {
+            // events はユニーク制約なしのためそのまま付替え
+            await supabase.from('events').update({ host_id: targetUserId }).eq('host_id', currentGuestId);
 
-          showToast('Googleアカウントと過去のデータを紐付けました', 'success');
+            // responses: 複合ユニーク衝突(23505)を避けるため未重複の回答のみ付替え
+            const [{ data: existingUserResponses }, { data: tempResponses }] = await Promise.all([
+              supabase.from('responses').select('event_id').eq('guest_id', targetUserId),
+              supabase.from('responses').select('id, event_id').eq('guest_id', currentGuestId),
+            ]);
+            const existingEventIds = new Set((existingUserResponses || []).map((r: any) => r.event_id));
+            const responseIdsToMove = (tempResponses || [])
+              .filter((r: any) => !existingEventIds.has(r.event_id))
+              .map((r: any) => r.id);
+            if (responseIdsToMove.length > 0) {
+              await supabase.from('responses').update({ guest_id: targetUserId }).in('id', responseIdsToMove);
+            }
+
+            // user_recent_events: upsert後に仮ID行を削除
+            const { data: tempRecents } = await supabase
+              .from('user_recent_events')
+              .select('event_id, event_title, accessed_at')
+              .eq('guest_id', currentGuestId);
+            if (tempRecents && tempRecents.length > 0) {
+              const recentUpserts = tempRecents.map((r: any) => ({
+                guest_id: targetUserId,
+                event_id: r.event_id,
+                event_title: r.event_title,
+                accessed_at: r.accessed_at,
+              }));
+              await supabase
+                .from('user_recent_events')
+                .upsert(recentUpserts, { onConflict: 'guest_id,event_id' });
+              await supabase.from('user_recent_events').delete().eq('guest_id', currentGuestId);
+            }
+
+            // user_smart_copies: 本ID側に既に ROUTINE:: があれば仮ID側 ROUTINE:: は除外し、upsert後に削除
+            const [{ data: targetRoutineRows }, { data: tempCopies }] = await Promise.all([
+              supabase
+                .from('user_smart_copies')
+                .select('time_key')
+                .eq('guest_id', targetUserId)
+                .like('time_key', 'ROUTINE::%')
+                .limit(1),
+              supabase
+                .from('user_smart_copies')
+                .select('time_key, status, updated_at')
+                .eq('guest_id', currentGuestId)
+                .limit(1000),
+            ]);
+            const targetHasRoutine = Array.isArray(targetRoutineRows) && targetRoutineRows.length > 0;
+            if (tempCopies && tempCopies.length > 0) {
+              const copyUpserts = tempCopies
+                .filter((r: any) => {
+                  if (typeof r.time_key !== 'string') return false;
+                  if (r.time_key.startsWith('ROUTINE::') && targetHasRoutine) return false;
+                  return true;
+                })
+                .map((r: any) => ({
+                  guest_id: targetUserId,
+                  time_key: r.time_key,
+                  status: r.status,
+                  updated_at: r.updated_at,
+                }));
+              if (copyUpserts.length > 0) {
+                await supabase
+                  .from('user_smart_copies')
+                  .upsert(copyUpserts, { onConflict: 'guest_id,time_key' });
+              }
+              await supabase.from('user_smart_copies').delete().eq('guest_id', currentGuestId);
+            }
+          } catch (e) {
+            console.error('データ統合に失敗:', e);
+          }
+
+          localStorage.setItem('deviceGuestId', targetUserId);
+          setDeviceGuestId(targetUserId);
+          currentGuestId = targetUserId;
+          showToast('Googleアカウントとデータを同期しました', 'success');
         }
+
+        await loadAndSyncRoutine(targetUserId);
+        await restoreCloudProfileToLocal(targetUserId);
       }
     };
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      void checkAuthAndMerge(session);
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (session?.user) {
+        await checkAuthAndMerge(session);
+      } else {
+        await loadAndSyncRoutine(currentGuestId);
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -156,6 +310,7 @@ export default function SettingsPage() {
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
         void checkAuthAndMerge(session);
       } else if (event === 'SIGNED_OUT') {
+        mergedUserIdRef.current = null;
         setUser(null);
       }
     });

@@ -1,8 +1,10 @@
 {
+  "id": "/",
   "name": "最強調整",
   "short_name": "最強調整",
-  "description": "最強の日程調整アプリ",
+  "description": "一度答えた予定を、別の調整でも使い回せる日程調整アプリ",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#2563eb",

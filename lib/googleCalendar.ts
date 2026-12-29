@@ -102,7 +102,7 @@ export async function reconnectGoogleHere(supabaseClient: SupabaseClient): Promi
     options: {
       scopes: 'https://www.googleapis.com/auth/calendar.events.readonly',
       queryParams,
-      redirectTo: window.location.href,
+      redirectTo: `${window.location.origin}${window.location.pathname}`,
     },
   });
 }
